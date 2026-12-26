@@ -124,7 +124,7 @@
       document.getElementById('mRes').innerText = s.resistance ? 'Rp ' + s.resistance.toLocaleString('id-ID') : '-';
       document.getElementById('mEma').innerText = s.ema20 ? s.ema20.toLocaleString('id-ID') + ' / ' + s.ema50.toLocaleString('id-ID') : '-';
       document.getElementById('mVol').innerText = s.vol_ratio ? s.vol_ratio + 'x rata-rata' : '-';
-      document.getElementById('mChartLink').href = 'https://tradingview.com' + s.ticker;
+      document.getElementById('mChartLink').href = 'https://tradingview.com' + s.ticker + '/';
       document.getElementById('detailModal').style.display = 'flex';
     }
 
@@ -137,7 +137,7 @@
     function renderCards() {
       const query = document.getElementById('searchInput').value.toUpperCase();
       const container = document.getElementById('listContainer');
-      let html = '';
+      container.innerHTML = '';
 
       const filtered = allStocks.filter(item => {
         const matchText = item.ticker.includes(query) || (item.nama && item.nama.toUpperCase().includes(query));
@@ -150,16 +150,18 @@
       });
 
       filtered.forEach(s => {
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.onclick = function() { openDetail(s.ticker); };
+
         const changeClass = s.perubahan_persen >= 0 ? 'up' : 'down';
         const sign = s.perubahan_persen >= 0 ? '+' : '';
         const badgeClass = s.sinyal.replace(' ', '-');
         const perText = s.per > 0 ? s.per + 'x' : '-';
         const pbvText = s.pbv > 0 ? s.pbv + 'x' : '-';
 
-        html += '<div class="card" onclick="openDetail(\'' + s.ticker + '\')">' +
-          '<div class="card-top">' +
-            '<div>' +
-              '<span class="ticker">' + s.ticker + '</span>' +
-              '<span class="badge ' + badgeClass + '" style="margin-left:8px;">' + s.sinyal + '</span>' +
-              '<span class="sub-name">' + (s.nama || '') + '</span>' +
-            '</div>' +
+        const topRow = document.createElement('div');
+        topRow.className = 'card-top';
+
+        const leftInfo = document.createElement('div');
+        leftInfo.innerHTML = '<span class="ticker">' + s.ticker + '</span>' +
