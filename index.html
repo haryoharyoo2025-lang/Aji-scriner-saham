@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Screener Saham BEI AI</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: #0b0f19; color: #e2e8f0; padding: 16px; max-width: 600px; margin: auto; }
+    header { margin-bottom: 16px; border-bottom: 1px solid #1e293b; padding-bottom: 12px; }
+    h1 { font-size: 20px; color: #38bdf8; }
+    .meta { font-size: 12px; color: #94a3b8; margin-top: 4px; }
+    .controls { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+    input { flex: 1; min-width: 140px; padding: 10px; border-radius: 8px; border: 1px solid #334155; background: #1e293b; color: #fff; font-size: 14px; }
+    .filter-btn { padding: 8px 12px; border-radius: 8px; border: 1px solid #334155; background: #1e293b; color: #cbd5e1; font-size: 12px; cursor: pointer; }
+    .filter-btn.active { background: #0284c7; color: #fff; border-color: #0284c7; }
+    .card { background: #131b2e; border: 1px solid #1e293b; border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+    .card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .ticker { font-size: 18px; font-weight: bold; color: #fff; }
+    .price-box { text-align: right; }
+    .price { font-size: 16px; font-weight: bold; }
+    .up { color: #22c55e; } .down { color: #ef4444; }
+    .badge { padding: 4px 8px; border-radius: 6px; font-size: 11px; font-weight: bold; }
+    .STRONG-BUY { background: rgba(34, 197, 94, 0.2); color: #4ade80; border: 1px solid #22c55e; }
+    .BUY { background: rgba(56, 189, 248, 0.2); color: #7dd3fc; border: 1px solid #38bdf8; }
+    .WAIT { background: rgba(234, 179, 8, 0.2); color: #facc15; border: 1px solid #eab308; }
+    .SELL { background: rgba(239, 68, 68, 0.2); color: #f87171; border: 1px solid #ef4444; }
+    .metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; background: #0b0f19; padding: 8px; border-radius: 8px; margin-bottom: 8px; text-align: center; font-size: 12px; }
+    .metrics span { display: block; color: #64748b; font-size: 10px; }
+    .reason { font-size: 13px; color: #cbd5e1; line-height: 1.4; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Screener Saham BEI</h1>
+    <div class="meta" id="lastUpdated">Memuat data pasar...</div>
+  </header>
+
+  <div class="controls">
+    <input type="text" id="searchInput" placeholder="Cari kode saham (mis. BBCA)..." onkeyup="renderCards()">
+    <button class="filter-btn active" onclick="setFilter('ALL', this)">Semua</button>
+    <button class="filter-btn" onclick="setFilter('BUY', this)">Sinyal Buy</button>
+  </div>
+
+  <div id="listContainer"></div>
+
+  <script>
+    let allStocks = [];
+    let currentFilter = 'ALL';
+
+    async function loadData() {
+      try {
+        const res = await fetch('./data_screener.json?t=' + new Date().getTime());
+        const json = await res.json();
+        document.getElementById('lastUpdated').innerText = 'Update terakhir: ' + json.last_updated;
+        allStocks = json.data || [];
+        renderCards();
+      } catch (e) {
+        document.getElementById('lastUpdated').innerText = 'Data belum tersedia. Jalankan GitHub Actions terlebih dahulu.';
+      }
+    }
+
+    function setFilter(filter, btn) {
+      currentFilter = filter;
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderCards();
+    }
+
+    function renderCards() {
+      const query = document.getElementById('searchInput').value.toUpperCase();
+      const container = document.getElementById('listContainer');
+      container.innerHTML = '';
+
+      const filtered = allStocks.filter(item => {
+        const matchText = item.ticker.includes(query);
+        const matchSignal = currentFilter === 'ALL' || item.sinyal.includes('BUY');
+        return matchText && matchSignal;
+      });
+
+      filtered.forEach(s => {
+        const changeClass = s.perubahan_persen >= 0 ? 'up' : 'down';
+        const sign = s.perubahan_persen >= 0 ? '+' : '';
+        const badgeClass = s.sinyal.replace(' ', '-');
+
+        container.innerHTML += `
+          <div class="card">
+            <div class="card-top">
+              <div>
+                <span class="ticker">${s.ticker}</span>
+                <span class="badge ${badgeClass}" style="margin-left:8px;">${s.sinyal}</span>
+              </div>
+              <div class="price-box">
+                <div class="price">Rp ${s.harga.toLocaleString('id-ID')}</div>
+                <div class="${changeClass}" style="font-size:12px;">${sign}${s.perubahan_persen}%</div>
+              </div>
+            </div>
+            <div class="metrics">
+              <div><span>SKOR</span><strong>${s.skor_ai}/100</strong></div>
+              <div><span>RSI (14)</span><strong>${s.rsi}</strong></div>
+              <div><span>PER</span><strong>${s.per}x</strong></div>
+              <div><span>PBV</span><strong>${s.pbv}x</strong></div>
+            </div>
+            <div class="reason">${s.alasan_singkat}</div>
+          </div>
+        `;
+      });
+    }
+
+    loadData();
+  </script>
+</body>
+</html>
