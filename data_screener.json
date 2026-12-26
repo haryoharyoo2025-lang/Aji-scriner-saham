@@ -1,0 +1,225 @@
+{
+  "last_updated": "26 Dec 2026, 16:35 WIB",
+  "data": [
+    {
+      "ticker": "ASII",
+      "harga": 5650.0,
+      "perubahan_persen": 0.89,
+      "rsi": 54.3,
+      "per": 7.57,
+      "pbv": 0.94,
+      "sinyal": "STRONG BUY",
+      "skor_ai": 83,
+      "alasan_singkat": "Uptrend kuat di atas EMA20 & EMA50. Momentum bullish sehat."
+    },
+    {
+      "ticker": "BREN",
+      "harga": 2740.0,
+      "perubahan_persen": -6.16,
+      "rsi": 47.9,
+      "per": 134.64,
+      "pbv": 456666.66,
+      "sinyal": "STRONG BUY",
+      "skor_ai": 77,
+      "alasan_singkat": "Uptrend kuat di atas EMA20 & EMA50. Lonjakan volume 1.6x rata-rata."
+    },
+    {
+      "ticker": "BBCA",
+      "harga": 5950.0,
+      "perubahan_persen": -0.42,
+      "rsi": 50.0,
+      "per": 12.32,
+      "pbv": 2.58,
+      "sinyal": "STRONG BUY",
+      "skor_ai": 75,
+      "alasan_singkat": "Uptrend kuat di atas EMA20 & EMA50. Momentum bullish sehat."
+    },
+    {
+      "ticker": "UNTR",
+      "harga": 24975.0,
+      "perubahan_persen": -0.2,
+      "rsi": 49.8,
+      "per": 11.38,
+      "pbv": 0.87,
+      "sinyal": "BUY",
+      "skor_ai": 73,
+      "alasan_singkat": "Uptrend kuat di atas EMA20 & EMA50. Valuasi murah (Undervalued)."
+    },
+    {
+      "ticker": "TLKM",
+      "harga": 2180.0,
+      "perubahan_persen": 0.93,
+      "rsi": 60.4,
+      "per": 13.36,
+      "pbv": 1.76,
+      "sinyal": "BUY",
+      "skor_ai": 68,
+      "alasan_singkat": "Rebound di atas EMA20. Momentum bullish sehat."
+    },
+    {
+      "ticker": "AMRT",
+      "harga": 1085.0,
+      "perubahan_persen": 0.93,
+      "rsi": 55.2,
+      "per": 12.8,
+      "pbv": 2.45,
+      "sinyal": "BUY",
+      "skor_ai": 68,
+      "alasan_singkat": "Rebound di atas EMA20. Momentum bullish sehat."
+    },
+    {
+      "ticker": "CLEO",
+      "harga": 322.0,
+      "perubahan_persen": 5.23,
+      "rsi": 26.5,
+      "per": 17.57,
+      "pbv": 3.02,
+      "sinyal": "BUY",
+      "skor_ai": 67,
+      "alasan_singkat": "Tren melemah di bawah EMA20. Jenuh jual (RSI 26), potensi pantulan."
+    },
+    {
+      "ticker": "BBRI",
+      "harga": 2990.0,
+      "perubahan_persen": 0.67,
+      "rsi": 43.1,
+      "per": 7.09,
+      "pbv": 1.33,
+      "sinyal": "BUY",
+      "skor_ai": 66,
+      "alasan_singkat": "Rebound di atas EMA20. Valuasi murah (Undervalued)."
+    },
+    {
+      "ticker": "BMRI",
+      "harga": 3950.0,
+      "perubahan_persen": -0.25,
+      "rsi": 45.6,
+      "per": 5.75,
+      "pbv": 1.25,
+      "sinyal": "BUY",
+      "skor_ai": 66,
+      "alasan_singkat": "Rebound di atas EMA20. Valuasi murah (Undervalued)."
+    },
+    {
+      "ticker": "ADRO",
+      "harga": 2370.0,
+      "perubahan_persen": 0.0,
+      "rsi": 47.3,
+      "per": 5.98,
+      "pbv": 13542.86,
+      "sinyal": "BUY",
+      "skor_ai": 65,
+      "alasan_singkat": "Uptrend kuat di atas EMA20 & EMA50."
+    },
+    {
+      "ticker": "PGAS",
+      "harga": 1565.0,
+      "perubahan_persen": -1.57,
+      "rsi": 45.5,
+      "per": 8.1,
+      "pbv": 13376.07,
+      "sinyal": "BUY",
+      "skor_ai": 65,
+      "alasan_singkat": "Uptrend kuat di atas EMA20 & EMA50."
+    },
+    {
+      "ticker": "BBNI",
+      "harga": 3290.0,
+      "perubahan_persen": -0.3,
+      "rsi": 23.0,
+      "per": 5.83,
+      "pbv": 0.72,
+      "sinyal": "BUY",
+      "skor_ai": 63,
+      "alasan_singkat": "Tren melemah di bawah EMA20. Jenuh jual (RSI 23), potensi pantulan."
+    },
+    {
+      "ticker": "PTBA",
+      "harga": 2890.0,
+      "perubahan_persen": 0.7,
+      "rsi": 19.6,
+      "per": 5.6,
+      "pbv": 1.23,
+      "sinyal": "BUY",
+      "skor_ai": 63,
+      "alasan_singkat": "Tren melemah di bawah EMA20. Jenuh jual (RSI 20), potensi pantulan."
+    },
+    {
+      "ticker": "DSNG",
+      "harga": 1255.0,
+      "perubahan_persen": -2.33,
+      "rsi": 24.3,
+      "per": 6.69,
+      "pbv": 1.07,
+      "sinyal": "BUY",
+      "skor_ai": 63,
+      "alasan_singkat": "Tren melemah di bawah EMA20. Jenuh jual (RSI 24), potensi pantulan."
+    },
+    {
+      "ticker": "GOTO",
+      "harga": 25.0,
+      "perubahan_persen": 4.17,
+      "rsi": 33.3,
+      "per": 37.31,
+      "pbv": 0.81,
+      "sinyal": "WAIT",
+      "skor_ai": 58,
+      "alasan_singkat": "Rebound di atas EMA20."
+    },
+    {
+      "ticker": "ANTM",
+      "harga": 2530.0,
+      "perubahan_persen": 0.0,
+      "rsi": 18.6,
+      "per": 6.83,
+      "pbv": 1.53,
+      "sinyal": "WAIT",
+      "skor_ai": 55,
+      "alasan_singkat": "Tren melemah di bawah EMA20. Jenuh jual (RSI 19), potensi pantulan."
+    },
+    {
+      "ticker": "MEDC",
+      "harga": 1110.0,
+      "perubahan_persen": 0.0,
+      "rsi": 17.0,
+      "per": 4.81,
+      "pbv": 11808.51,
+      "sinyal": "WAIT",
+      "skor_ai": 55,
+      "alasan_singkat": "Tren melemah di bawah EMA20. Jenuh jual (RSI 17), potensi pantulan."
+    },
+    {
+      "ticker": "INDF",
+      "harga": 7250.0,
+      "perubahan_persen": 0.0,
+      "rsi": 45.8,
+      "per": 5.97,
+      "pbv": 0.8,
+      "sinyal": "WAIT",
+      "skor_ai": 48,
+      "alasan_singkat": "Tren melemah di bawah EMA20. Valuasi murah (Undervalued)."
+    },
+    {
+      "ticker": "ICBP",
+      "harga": 6925.0,
+      "perubahan_persen": 0.0,
+      "rsi": 36.4,
+      "per": 9.75,
+      "pbv": 1.46,
+      "sinyal": "WAIT",
+      "skor_ai": 48,
+      "alasan_singkat": "Tren melemah di bawah EMA20. Valuasi murah (Undervalued)."
+    },
+    {
+      "ticker": "HRTA",
+      "harga": 1310.0,
+      "perubahan_persen": 0.77,
+      "rsi": 41.9,
+      "per": 4.64,
+      "pbv": 1.53,
+      "sinyal": "SELL",
+      "skor_ai": 40,
+      "alasan_singkat": "Tren melemah di bawah EMA20."
+    }
+  ]
+}
