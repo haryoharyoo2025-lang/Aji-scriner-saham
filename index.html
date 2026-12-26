@@ -3,46 +3,91 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Screener Saham BEI AI</title>
+  <title>Screener Saham BEI PRO</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body { background: #0b0f19; color: #e2e8f0; padding: 16px; max-width: 600px; margin: auto; }
-    header { margin-bottom: 16px; border-bottom: 1px solid #1e293b; padding-bottom: 12px; }
-    h1 { font-size: 20px; color: #38bdf8; }
-    .meta { font-size: 12px; color: #94a3b8; margin-top: 4px; }
-    .controls { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
-    input { flex: 1; min-width: 140px; padding: 10px; border-radius: 8px; border: 1px solid #334155; background: #1e293b; color: #fff; font-size: 14px; }
-    .filter-btn { padding: 8px 12px; border-radius: 8px; border: 1px solid #334155; background: #1e293b; color: #cbd5e1; font-size: 12px; cursor: pointer; }
-    .filter-btn.active { background: #0284c7; color: #fff; border-color: #0284c7; }
-    .card { background: #131b2e; border: 1px solid #1e293b; border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+    header { margin-bottom: 14px; border-bottom: 1px solid #1e293b; padding-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+    h1 { font-size: 19px; color: #38bdf8; }
+    .meta { font-size: 11px; color: #94a3b8; margin-top: 3px; }
+    .controls { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
+    input { width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid #334155; background: #1e293b; color: #fff; font-size: 14px; margin-bottom: 6px; }
+    .filter-row { display: flex; gap: 6px; width: 100%; overflow-x: auto; padding-bottom: 4px; }
+    .filter-btn { padding: 7px 12px; border-radius: 8px; border: 1px solid #334155; background: #1e293b; color: #cbd5e1; font-size: 12px; cursor: pointer; white-space: nowrap; }
+    .filter-btn.active { background: #0284c7; color: #fff; border-color: #0284c7; font-weight: 600; }
+    .card { background: #131b2e; border: 1px solid #1e293b; border-radius: 12px; padding: 14px; margin-bottom: 12px; cursor: pointer; transition: transform 0.1s, border-color 0.2s; }
+    .card:active { transform: scale(0.98); border-color: #38bdf8; }
     .card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
     .ticker { font-size: 18px; font-weight: bold; color: #fff; }
+    .sub-name { font-size: 11px; color: #64748b; display: block; margin-top: 2px; }
     .price-box { text-align: right; }
     .price { font-size: 16px; font-weight: bold; }
     .up { color: #22c55e; } .down { color: #ef4444; }
-    .badge { padding: 4px 8px; border-radius: 6px; font-size: 11px; font-weight: bold; }
+    .badge { padding: 3px 8px; border-radius: 6px; font-size: 10px; font-weight: bold; vertical-align: middle; }
     .STRONG-BUY { background: rgba(34, 197, 94, 0.2); color: #4ade80; border: 1px solid #22c55e; }
     .BUY { background: rgba(56, 189, 248, 0.2); color: #7dd3fc; border: 1px solid #38bdf8; }
     .WAIT { background: rgba(234, 179, 8, 0.2); color: #facc15; border: 1px solid #eab308; }
     .SELL { background: rgba(239, 68, 68, 0.2); color: #f87171; border: 1px solid #ef4444; }
     .metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; background: #0b0f19; padding: 8px; border-radius: 8px; margin-bottom: 8px; text-align: center; font-size: 12px; }
     .metrics span { display: block; color: #64748b; font-size: 10px; }
-    .reason { font-size: 13px; color: #cbd5e1; line-height: 1.4; }
+    .reason { font-size: 12.5px; color: #cbd5e1; line-height: 1.4; }
+    .tap-hint { font-size: 11px; color: #38bdf8; margin-top: 8px; text-align: right; }
+
+    .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 99; padding: 16px; overflow-y: auto; align-items: center; justify-content: center; }
+    .modal-box { background: #131b2e; border: 1px solid #334155; border-radius: 14px; padding: 18px; width: 100%; max-width: 500px; }
+    .modal-header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 1px solid #1e293b; padding-bottom: 10px; margin-bottom: 12px; }
+    .close-btn { background: #1e293b; border: none; color: #fff; font-size: 18px; padding: 4px 10px; border-radius: 8px; cursor: pointer; }
+    .plan-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 12px 0; }
+    .plan-item { background: #0b0f19; padding: 10px; border-radius: 8px; border: 1px solid #1e293b; }
+    .plan-item label { font-size: 11px; color: #94a3b8; display: block; }
+    .plan-item strong { font-size: 15px; color: #fff; }
+    .tv-btn { display: block; width: 100%; text-align: center; background: #0284c7; color: #fff; text-decoration: none; padding: 12px; border-radius: 8px; font-weight: bold; margin-top: 14px; font-size: 14px; }
   </style>
 </head>
 <body>
   <header>
-    <h1>Screener Saham BEI</h1>
-    <div class="meta" id="lastUpdated">Memuat data pasar...</div>
+    <div>
+      <h1>Screener Saham BEI PRO</h1>
+      <div class="meta" id="lastUpdated">Memuat data pasar...</div>
+    </div>
   </header>
 
   <div class="controls">
-    <input type="text" id="searchInput" placeholder="Cari kode saham (mis. BBCA)..." onkeyup="renderCards()">
-    <button class="filter-btn active" onclick="setFilter('ALL', this)">Semua</button>
-    <button class="filter-btn" onclick="setFilter('BUY', this)">Sinyal Buy</button>
+    <input type="text" id="searchInput" placeholder="Cari kode atau nama emiten (mis. BBCA, ADRO)..." onkeyup="renderCards()">
+    <div class="filter-row">
+      <button class="filter-btn active" onclick="setFilter('ALL', this)">Semua</button>
+      <button class="filter-btn" onclick="setFilter('STRONG BUY', this)">Strong Buy</button>
+      <button class="filter-btn" onclick="setFilter('BUY', this)">Semua Buy</button>
+      <button class="filter-btn" onclick="setFilter('UNDERVALUED', this)">Murah (PER &lt; 12)</button>
+      <button class="filter-btn" onclick="setFilter('OVERSOLD', this)">Jenuh Jual (RSI &lt; 35)</button>
+    </div>
   </div>
 
   <div id="listContainer"></div>
+
+  <div class="modal-overlay" id="detailModal" onclick="closeModal(event)">
+    <div class="modal-box" onclick="event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <h2 id="mTicker" style="color:#fff; font-size:20px;"></h2>
+          <div id="mName" style="font-size:12px; color:#94a3b8;"></div>
+        </div>
+        <button class="close-btn" onclick="document.getElementById('detailModal').style.display='none'">✕</button>
+      </div>
+      <div id="mAnalysis" style="font-size:13px; line-height:1.5; color:#e2e8f0; background:#0b0f19; padding:10px; border-radius:8px;"></div>
+      
+      <div class="plan-grid">
+        <div class="plan-item"><label>Target Profit (TP)</label><strong id="mTP" style="color:#4ade80;"></strong></div>
+        <div class="plan-item"><label>Batas Risiko (Stop Loss)</label><strong id="mSL" style="color:#f87171;"></strong></div>
+        <div class="plan-item"><label>Support 20 Hari</label><strong id="mSup"></strong></div>
+        <div class="plan-item"><label>Resistance 20 Hari</label><strong id="mRes"></strong></div>
+        <div class="plan-item"><label>EMA 20 / EMA 50</label><strong id="mEma"></strong></div>
+        <div class="plan-item"><label>Lonjakan Volume</label><strong id="mVol"></strong></div>
+      </div>
+
+      <a id="mChartLink" href="#" target="_blank" class="tv-btn">Buka Grafik Candlestick di TradingView ↗</a>
+    </div>
+  </div>
 
   <script>
     let allStocks = [];
@@ -52,11 +97,11 @@
       try {
         const res = await fetch('./data_screener.json?t=' + new Date().getTime());
         const json = await res.json();
-        document.getElementById('lastUpdated').innerText = 'Update terakhir: ' + json.last_updated;
+        document.getElementById('lastUpdated').innerText = 'Update: ' + json.last_updated + ' • ' + (json.total_emiten || json.data.length) + ' Emiten';
         allStocks = json.data || [];
         renderCards();
       } catch (e) {
-        document.getElementById('lastUpdated').innerText = 'Data belum tersedia. Jalankan GitHub Actions terlebih dahulu.';
+        document.getElementById('lastUpdated').innerText = 'Gagal memuat data pasar.';
       }
     }
 
@@ -67,15 +112,41 @@
       renderCards();
     }
 
+    function openDetail(ticker) {
+      const s = allStocks.find(item => item.ticker === ticker);
+      if (!s) return;
+      document.getElementById('mTicker').innerText = `${s.ticker} • Rp ${s.harga.toLocaleString('id-ID')}`;
+      document.getElementById('mName').innerText = `${s.nama || ''} (${s.sektor || 'BEI'})`;
+      document.getElementById('mAnalysis').innerText = s.analisa_lengkap || s.alasan_singkat;
+      document.getElementById('mTP').innerText = s.tp ? 'Rp ' + s.tp.toLocaleString('id-ID') : '-';
+      document.getElementById('mSL').innerText = s.sl ? 'Rp ' + s.sl.toLocaleString('id-ID') : '-';
+      document.getElementById('mSup').innerText = s.support ? 'Rp ' + s.support.toLocaleString('id-ID') : '-';
+      document.getElementById('mRes').innerText = s.resistance ? 'Rp ' + s.resistance.toLocaleString('id-ID') : '-';
+      document.getElementById('mEma').innerText = s.ema20 ? `${s.ema20.toLocaleString('id-ID')} / ${s.ema50.toLocaleString('id-ID')}` : '-';
+      document.getElementById('mVol').innerText = s.vol_ratio ? `${s.vol_ratio}x rata-rata` : '-';
+      document.getElementById('mChartLink').href = `https://tradingview.com{s.ticker}`;
+      document.getElementById('detailModal').style.display = 'flex';
+    }
+
+    function closeModal(e) {
+      if (e.target.id === 'detailModal') {
+        document.getElementById('detailModal').style.display = 'none';
+      }
+    }
+
     function renderCards() {
       const query = document.getElementById('searchInput').value.toUpperCase();
       const container = document.getElementById('listContainer');
       container.innerHTML = '';
 
       const filtered = allStocks.filter(item => {
-        const matchText = item.ticker.includes(query);
-        const matchSignal = currentFilter === 'ALL' || item.sinyal.includes('BUY');
-        return matchText && matchSignal;
+        const matchText = item.ticker.includes(query) || (item.nama && item.nama.toUpperCase().includes(query));
+        let matchFilter = true;
+        if (currentFilter === 'STRONG BUY') matchFilter = item.sinyal === 'STRONG BUY';
+        else if (currentFilter === 'BUY') matchFilter = item.sinyal.includes('BUY');
+        else if (currentFilter === 'UNDERVALUED') matchFilter = item.per > 0 && item.per < 12;
+        else if (currentFilter === 'OVERSOLD') matchFilter = item.rsi < 35;
+        return matchText && matchFilter;
       });
 
       filtered.forEach(s => {
@@ -84,30 +155,10 @@
         const badgeClass = s.sinyal.replace(' ', '-');
 
         container.innerHTML += `
-          <div class="card">
+          <div class="card" onclick="openDetail('${s.ticker}')">
             <div class="card-top">
               <div>
                 <span class="ticker">${s.ticker}</span>
                 <span class="badge ${badgeClass}" style="margin-left:8px;">${s.sinyal}</span>
+                <span class="sub-name">${s.nama || ''}</span>
               </div>
-              <div class="price-box">
-                <div class="price">Rp ${s.harga.toLocaleString('id-ID')}</div>
-                <div class="${changeClass}" style="font-size:12px;">${sign}${s.perubahan_persen}%</div>
-              </div>
-            </div>
-            <div class="metrics">
-              <div><span>SKOR</span><strong>${s.skor_ai}/100</strong></div>
-              <div><span>RSI (14)</span><strong>${s.rsi}</strong></div>
-              <div><span>PER</span><strong>${s.per}x</strong></div>
-              <div><span>PBV</span><strong>${s.pbv}x</strong></div>
-            </div>
-            <div class="reason">${s.alasan_singkat}</div>
-          </div>
-        `;
-      });
-    }
-
-    loadData();
-  </script>
-</body>
-</html>
