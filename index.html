@@ -23,16 +23,15 @@
     .price-box { text-align: right; }
     .price { font-size: 16px; font-weight: bold; }
     .up { color: #22c55e; } .down { color: #ef4444; }
-    .badge { padding: 3px 8px; border-radius: 6px; font-size: 10px; font-weight: bold; vertical-align: middle; }
+    .badge { padding: 3px 8px; border-radius: 6px; font-size: 10px; font-weight: bold; vertical-align: middle; margin-left: 8px; }
     .STRONG-BUY { background: rgba(34, 197, 94, 0.2); color: #4ade80; border: 1px solid #22c55e; }
     .BUY { background: rgba(56, 189, 248, 0.2); color: #7dd3fc; border: 1px solid #38bdf8; }
     .WAIT { background: rgba(234, 179, 8, 0.2); color: #facc15; border: 1px solid #eab308; }
     .SELL { background: rgba(239, 68, 68, 0.2); color: #f87171; border: 1px solid #ef4444; }
     .metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; background: #0b0f19; padding: 8px; border-radius: 8px; margin-bottom: 8px; text-align: center; font-size: 12px; }
-    .metrics span { display: block; color: #64748b; font-size: 10px; }
+    .metric-label { display: block; color: #64748b; font-size: 10px; }
     .reason { font-size: 12.5px; color: #cbd5e1; line-height: 1.4; }
     .tap-hint { font-size: 11px; color: #38bdf8; margin-top: 8px; text-align: right; }
-
     .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 99; padding: 16px; overflow-y: auto; align-items: center; justify-content: center; }
     .modal-box { background: #131b2e; border: 1px solid #334155; border-radius: 14px; padding: 18px; width: 100%; max-width: 500px; }
     .modal-header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 1px solid #1e293b; padding-bottom: 10px; margin-bottom: 12px; }
@@ -93,9 +92,16 @@
     let allStocks = [];
     let currentFilter = 'ALL';
 
+    function el(tag, className, text) {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text !== undefined) node.innerText = text;
+      return node;
+    }
+
     async function loadData() {
       try {
-        const res = await fetch('./data_screener.json?t=' + new Date().getTime());
+        const res = await fetch('./data_screener.json?t=' + Date.now());
         const json = await res.json();
         document.getElementById('lastUpdated').innerText = 'Update: ' + json.last_updated + ' • ' + (json.total_emiten || json.data.length) + ' Emiten';
         allStocks = json.data || [];
@@ -150,18 +156,13 @@
       });
 
       filtered.forEach(s => {
-        const card = document.createElement('div');
-        card.className = 'card';
+        const card = el('div', 'card');
         card.onclick = function() { openDetail(s.ticker); };
 
-        const changeClass = s.perubahan_persen >= 0 ? 'up' : 'down';
-        const sign = s.perubahan_persen >= 0 ? '+' : '';
-        const badgeClass = s.sinyal.replace(' ', '-');
-        const perText = s.per > 0 ? s.per + 'x' : '-';
-        const pbvText = s.pbv > 0 ? s.pbv + 'x' : '-';
+        const top = el('div', 'card-top');
+        const left = el('div');
+        left.appendChild(el('span', 'ticker', s.ticker));
+        left.appendChild(el('span', 'badge ' + s.sinyal.replace(' ', '-'), s.sinyal));
+        left.appendChild(el('span', 'sub-name', s.nama || ''));
 
-        const topRow = document.createElement('div');
-        topRow.className = 'card-top';
-
-        const leftInfo = document.createElement('div');
-        leftInfo.innerHTML = '<span class="ticker">' + s.ticker + '</span>' +
+        const right = el('div', 'price-box');
