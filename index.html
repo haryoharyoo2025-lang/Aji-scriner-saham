@@ -6,39 +6,40 @@
   <title>Screener Saham BEI PRO</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: sans-serif; }
-    body { background: #0b0f19; color: #e2e8f0; padding: 16px; max-width: 600px; margin: auto; }
-    header { margin-bottom: 14px; border-bottom: 1px solid #1e293b; padding-bottom: 12px; }
-    h1 { font-size: 19px; color: #38bdf8; }
-    .meta { font-size: 11px; color: #94a3b8; margin-top: 3px; }
-    input { width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid #334155; background: #1e293b; color: #fff; font-size: 14px; margin-bottom: 8px; }
-    .frow { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 10px; }
-    .fbtn { padding: 7px 12px; border-radius: 8px; border: 1px solid #334155; background: #1e293b; color: #cbd5e1; font-size: 12px; cursor: pointer; white-space: nowrap; }
+    body { background: #0b0f19; color: #e2e8f0; padding: 14px; max-width: 600px; margin: auto; }
+    header { margin-bottom: 12px; border-bottom: 1px solid #1e293b; padding-bottom: 10px; }
+    h1 { font-size: 18px; color: #38bdf8; }
+    .meta { font-size: 11px; color: #94a3b8; margin-top: 2px; }
+    input { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #334155; background: #1e293b; color: #fff; font-size: 14px; margin-bottom: 8px; }
+    .frow { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 10px; }
+    .fbtn { padding: 6px 12px; border-radius: 8px; border: 1px solid #334155; background: #1e293b; color: #cbd5e1; font-size: 12px; cursor: pointer; white-space: nowrap; }
     .fbtn.act { background: #0284c7; color: #fff; border-color: #0284c7; font-weight: bold; }
-    .card { background: #131b2e; border: 1px solid #1e293b; border-radius: 12px; padding: 14px; margin-bottom: 12px; cursor: pointer; }
+    .card { background: #131b2e; border: 1px solid #1e293b; border-radius: 12px; padding: 13px; margin-bottom: 10px; cursor: pointer; }
     .ctop { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-    .tkr { font-size: 18px; font-weight: bold; color: #fff; }
+    .tkr { font-size: 17px; font-weight: bold; color: #fff; }
     .sub { font-size: 11px; color: #64748b; display: block; margin-top: 2px; }
-    .pbox { text-align: right; }
-    .prc { font-size: 16px; font-weight: bold; }
+    .prc { font-size: 15px; font-weight: bold; text-align: right; }
     .up { color: #22c55e; } .dn { color: #ef4444; }
-    .bdg { padding: 3px 8px; border-radius: 6px; font-size: 10px; font-weight: bold; margin-left: 8px; }
+    .bdg { padding: 2px 7px; border-radius: 5px; font-size: 10px; font-weight: bold; margin-left: 6px; }
     .STRONG-BUY { background: rgba(34,197,94,0.2); color: #4ade80; border: 1px solid #22c55e; }
     .BUY { background: rgba(56,189,248,0.2); color: #7dd3fc; border: 1px solid #38bdf8; }
     .WAIT { background: rgba(234,179,8,0.2); color: #facc15; border: 1px solid #eab308; }
     .SELL { background: rgba(239,68,68,0.2); color: #f87171; border: 1px solid #ef4444; }
-    .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; background: #0b0f19; padding: 8px; border-radius: 8px; margin-bottom: 8px; text-align: center; font-size: 12px; }
-    .lbl { display: block; color: #64748b; font-size: 10px; }
-    .rsn { font-size: 12.5px; color: #cbd5e1; line-height: 1.4; }
-    .hint { font-size: 11px; color: #38bdf8; margin-top: 8px; text-align: right; }
-    .ovl { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 99; padding: 16px; align-items: center; justify-content: center; }
-    .mbox { background: #131b2e; border: 1px solid #334155; border-radius: 14px; padding: 18px; width: 100%; max-width: 500px; }
-    .mhdr { display: flex; justify-content: space-between; border-bottom: 1px solid #1e293b; padding-bottom: 10px; margin-bottom: 12px; }
-    .cbtn { background: #1e293b; border: none; color: #fff; font-size: 16px; padding: 4px 10px; border-radius: 8px; cursor: pointer; }
-    .pgrid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 12px 0; }
-    .pitem { background: #0b0f19; padding: 10px; border-radius: 8px; border: 1px solid #1e293b; }
-    .pitem small { font-size: 11px; color: #94a3b8; display: block; }
-    .pitem b { font-size: 15px; color: #fff; }
-    .tbtn { display: block; width: 100%; text-align: center; background: #0284c7; color: #fff; text-decoration: none; padding: 12px; border-radius: 8px; font-weight: bold; margin-top: 12px; font-size: 14px; }
+    .fv-bar { display: flex; justify-content: space-between; background: #0f172a; border: 1px solid #1e293b; padding: 6px 10px; border-radius: 7px; margin-bottom: 7px; font-size: 11.5px; }
+    .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; background: #0b0f19; padding: 7px; border-radius: 8px; margin-bottom: 7px; text-align: center; font-size: 12px; }
+    .lbl { display: block; color: #64748b; font-size: 9px; }
+    .rsn { font-size: 12px; color: #cbd5e1; line-height: 1.4; }
+    .hint { font-size: 11px; color: #38bdf8; margin-top: 6px; text-align: right; }
+    .ovl { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.92); z-index: 99; padding: 10px; overflow-y: auto; }
+    .mbox { background: #131b2e; border: 1px solid #334155; border-radius: 14px; padding: 14px; width: 100%; max-width: 500px; margin: 8px auto; }
+    .mhdr { display: flex; justify-content: space-between; border-bottom: 1px solid #1e293b; padding-bottom: 8px; margin-bottom: 10px; }
+    .cbtn { background: #1e293b; border: none; color: #fff; font-size: 15px; padding: 4px 11px; border-radius: 8px; cursor: pointer; }
+    .cbox { background: #0b0f19; border: 1px solid #1e293b; border-radius: 10px; padding: 8px; margin-bottom: 10px; }
+    .lgd { display: flex; gap: 12px; font-size: 10px; margin-bottom: 4px; justify-content: center; }
+    .pgrid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-top: 8px; }
+    .pitem { background: #0b0f19; padding: 7px 9px; border-radius: 8px; border: 1px solid #1e293b; }
+    .pitem small { font-size: 10px; color: #94a3b8; display: block; }
+    .pitem b { font-size: 12.5px; color: #fff; }
   </style>
 </head>
 <body>
@@ -51,8 +52,8 @@
   <div class="frow">
     <button class="fbtn act" onclick="flt('ALL', this)">Semua</button>
     <button class="fbtn" onclick="flt('SB', this)">Strong Buy</button>
+    <button class="fbtn" onclick="flt('MOS', this)">Diskon Harga Wajar</button>
     <button class="fbtn" onclick="flt('BUY', this)">Semua Buy</button>
-    <button class="fbtn" onclick="flt('LOW', this)">PER &lt; 12</button>
     <button class="fbtn" onclick="flt('RSI', this)">RSI &lt; 35</button>
   </div>
 
@@ -62,127 +63,99 @@
     <div class="mbox">
       <div class="mhdr">
         <div>
-          <h2 id="mt" style="color:#fff;font-size:19px;"></h2>
-          <div id="mn" style="font-size:12px;color:#94a3b8;"></div>
+          <h2 id="mt" style="color:#fff;font-size:17px;"></h2>
+          <div id="mn" style="font-size:11px;color:#94a3b8;"></div>
         </div>
         <button class="cbtn" onclick="document.getElementById('mdl').style.display='none'">X</button>
       </div>
-      <div id="ma" style="font-size:13px;line-height:1.5;background:#0b0f19;padding:10px;border-radius:8px;"></div>
+      <div class="cbox">
+        <div class="lgd">
+          <b style="color:#facc15;">— EMA 20</b>
+          <b style="color:#4ade80;">-- Target TP</b>
+          <b style="color:#f87171;">-- Stop Loss</b>
+        </div>
+        <canvas id="cv" width="440" height="185" style="width:100%;height:auto;display:block;"></canvas>
+      </div>
+      <div id="ma" style="font-size:12px;line-height:1.4;background:#0b0f19;padding:9px;border-radius:8px;"></div>
       <div class="pgrid">
+        <div class="pitem"><small>Harga Wajar (Graham &amp; Relatif)</small><b id="mfv" style="color:#38bdf8;"></b></div>
+        <div class="pitem"><small>Status Valuasi (MoS)</small><b id="mmos"></b></div>
         <div class="pitem"><small>Target Profit (TP)</small><b id="mtp" style="color:#4ade80;"></b></div>
         <div class="pitem"><small>Stop Loss (SL)</small><b id="msl" style="color:#f87171;"></b></div>
-        <div class="pitem"><small>Support 20H</small><b id="msup"></b></div>
-        <div class="pitem"><small>Resistance 20H</small><b id="mres"></b></div>
-        <div class="pitem"><small>EMA 20 / 50</small><b id="mema"></b></div>
-        <div class="pitem"><small>Lonjakan Volume</small><b id="mvol"></b></div>
+        <div class="pitem"><small>EPS / BVPS / ROE</small><b id="mfund"></b></div>
+        <div class="pitem"><small>MACD / Bollinger Bands</small><b id="mtech"></b></div>
+        <div class="pitem"><small>EMA 20 / EMA 50</small><b id="mema"></b></div>
+        <div class="pitem"><small>Support / Resistance</small><b id="msr"></b></div>
       </div>
-      <a id="mlink" href="#" target="_blank" class="tbtn">Lihat Grafik di TradingView</a>
     </div>
   </div>
 
   <script>
-    var db = [];
-    var mode = 'ALL';
-
+    var db = [], mode = 'ALL';
     function mk(t, c, txt) {
       var e = document.createElement(t);
       if (c) e.className = c;
       if (txt !== undefined) e.textContent = txt;
       return e;
     }
-
-    fetch('./data_screener.json?v=' + Date.now())
-      .then(function(r) { return r.json(); })
-      .then(function(j) {
-        db = j.data || [];
-        document.getElementById('upd').textContent = 'Update: ' + j.last_updated + ' (' + db.length + ' Emiten)';
-        draw();
-      })
-      .catch(function() {
-        document.getElementById('upd').textContent = 'Gagal memuat data_screener.json';
-      });
-
+    fetch('./data_screener.json?v=' + Date.now()).then(function(r){return r.json();}).then(function(j){
+      db = j.data || [];
+      document.getElementById('upd').textContent = 'Update: ' + j.last_updated + ' (' + db.length + ' Emiten)';
+      draw();
+    });
     function flt(m, btn) {
       mode = m;
-      var btns = document.querySelectorAll('.fbtn');
-      for (var i = 0; i < btns.length; i++) btns[i].classList.remove('act');
+      document.querySelectorAll('.fbtn').forEach(function(b){b.classList.remove('act');});
       btn.classList.add('act');
       draw();
     }
-
+    function paint(s) {
+      var cv = document.getElementById('cv'), ctx = cv.getContext('2d'), w = cv.width, h = cv.height;
+      ctx.clearRect(0, 0, w, h);
+      var list = s.candles || [];
+      if (!list.length) {
+        ctx.fillStyle = '#94a3b8'; ctx.font = '12px sans-serif';
+        ctx.fillText('Jalankan GitHub Actions untuk memuat grafik candlestick.', 40, 95);
+        return;
+      }
+      var minP = s.sl || list[0][2], maxP = s.tp || list[0][1];
+      for (var i = 0; i < list.length; i++) {
+        if (list[i][2] < minP) minP = list[i][2];
+        if (list[i][1] > maxP) maxP = list[i][1];
+      }
+      var pad = (maxP - minP) * 0.08 || 10; minP -= pad; maxP += pad;
+      function yPos(v) { return h - ((v - minP) / (maxP - minP)) * (h - 20) - 10; }
+      if (s.tp) { ctx.strokeStyle = '#22c55e'; ctx.setLineDash([4,4]); ctx.beginPath(); ctx.moveTo(0, yPos(s.tp)); ctx.lineTo(w, yPos(s.tp)); ctx.stroke(); }
+      if (s.sl) { ctx.strokeStyle = '#ef4444'; ctx.setLineDash([4,4]); ctx.beginPath(); ctx.moveTo(0, yPos(s.sl)); ctx.lineTo(w, yPos(s.sl)); ctx.stroke(); }
+      ctx.setLineDash([]);
+      var step = w / list.length;
+      for (var i = 0; i < list.length; i++) {
+        var o = list[i][0], hi = list[i][1], lo = list[i][2], c = list[i][3], x = i * step + step / 2;
+        ctx.strokeStyle = ctx.fillStyle = c >= o ? '#22c55e' : '#ef4444';
+        ctx.beginPath(); ctx.moveTo(x, yPos(hi)); ctx.lineTo(x, yPos(lo)); ctx.stroke();
+        var tY = yPos(Math.max(o, c)), bY = yPos(Math.min(o, c));
+        ctx.fillRect(x - step * 0.3, tY, step * 0.6, Math.max(2, bY - tY));
+      }
+      ctx.strokeStyle = '#facc15'; ctx.lineWidth = 1.6; ctx.beginPath();
+      for (var i = 0; i < list.length; i++) {
+        var x = i * step + step / 2, y = yPos(list[i][4]);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke(); ctx.lineWidth = 1;
+    }
     function show(idx) {
-      var s = db[idx];
-      if (!s) return;
+      var s = db[idx]; if (!s) return;
       document.getElementById('mt').textContent = s.ticker + ' - Rp ' + s.harga.toLocaleString('id-ID');
       document.getElementById('mn').textContent = (s.nama || '') + ' (' + (s.sektor || 'BEI') + ')';
       document.getElementById('ma').textContent = s.analisa_lengkap || s.alasan_singkat;
+      document.getElementById('mfv').textContent = s.harga_wajar > 0 ? 'Rp ' + s.harga_wajar.toLocaleString('id-ID') : '-';
+      document.getElementById('mmos').textContent = s.status_valuasi || '-';
       document.getElementById('mtp').textContent = s.tp ? 'Rp ' + s.tp.toLocaleString('id-ID') : '-';
       document.getElementById('msl').textContent = s.sl ? 'Rp ' + s.sl.toLocaleString('id-ID') : '-';
-      document.getElementById('msup').textContent = s.support ? 'Rp ' + s.support.toLocaleString('id-ID') : '-';
-      document.getElementById('mres').textContent = s.resistance ? 'Rp ' + s.resistance.toLocaleString('id-ID') : '-';
+      document.getElementById('mfund').textContent = (s.eps || 0) + ' / ' + (s.bvps || 0) + ' / ' + (s.roe || 0) + '%';
+      document.getElementById('mtech').textContent = (s.macd || '-') + ' | ' + (s.bb || '-');
       document.getElementById('mema').textContent = s.ema20 ? s.ema20.toLocaleString('id-ID') + ' / ' + s.ema50.toLocaleString('id-ID') : '-';
-      document.getElementById('mvol').textContent = s.vol_ratio ? s.vol_ratio + 'x' : '-';
-      document.getElementById('mlink').href = 'https://tradingview.com' + s.ticker + '/';
+      document.getElementById('msr').textContent = s.support ? s.support.toLocaleString('id-ID') + ' / ' + s.resistance.toLocaleString('id-ID') : '-';
       document.getElementById('mdl').style.display = 'flex';
+      paint(s);
     }
-
-    function draw() {
-      var q = document.getElementById('q').value.toUpperCase();
-      var box = document.getElementById('box');
-      box.innerHTML = '';
-
-      for (var i = 0; i < db.length; i++) {
-        var s = db[i];
-        var okText = s.ticker.indexOf(q) > -1 || (s.nama && s.nama.toUpperCase().indexOf(q) > -1);
-        var okMode = true;
-        if (mode === 'SB') okMode = s.sinyal === 'STRONG BUY';
-        else if (mode === 'BUY') okMode = s.sinyal.indexOf('BUY') > -1;
-        else if (mode === 'LOW') okMode = s.per > 0 && s.per < 12;
-        else if (mode === 'RSI') okMode = s.rsi < 35;
-
-        if (!okText || !okMode) continue;
-
-        var card = mk('div', 'card');
-        card.setAttribute('data-i', i);
-        card.onclick = function() { show(parseInt(this.getAttribute('data-i'))); };
-
-        var top = mk('div', 'ctop');
-        var k1 = mk('div');
-        k1.appendChild(mk('span', 'tkr', s.ticker));
-        k1.appendChild(mk('span', 'bdg ' + s.sinyal.replace(' ', '-'), s.sinyal));
-        k1.appendChild(mk('span', 'sub', s.nama || ''));
-
-        var k2 = mk('div', 'pbox');
-        k2.appendChild(mk('div', 'prc', 'Rp ' + s.harga.toLocaleString('id-ID')));
-        var sg = s.perubahan_persen >= 0 ? '+' : '';
-        var ch = mk('div', s.perubahan_persen >= 0 ? 'up' : 'dn', sg + s.perubahan_persen + '%');
-        ch.style.fontSize = '12px';
-        k2.appendChild(ch);
-
-        top.appendChild(k1);
-        top.appendChild(k2);
-
-        var gr = mk('div', 'grid');
-        var pairs = [
-          ['SKOR', s.skor_ai + '/100'],
-          ['RSI', String(s.rsi)],
-          ['PER', s.per > 0 ? s.per + 'x' : '-'],
-          ['PBV', s.pbv > 0 ? s.pbv + 'x' : '-']
-        ];
-        for (var j = 0; j < pairs.length; j++) {
-          var cell = mk('div');
-          cell.appendChild(mk('span', 'lbl', pairs[j][0]));
-          cell.appendChild(mk('b', '', pairs[j][1]));
-          gr.appendChild(cell);
-        }
-
-        card.appendChild(top);
-        card.appendChild(gr);
-        card.appendChild(mk('div', 'rsn', s.alasan_singkat));
-        card.appendChild(mk('div', 'hint', 'Ketuk untuk TP/SL & grafik ->'));
-        box.appendChild(card);
-      }
-    }
-  </script>
-</body>
-</html>
