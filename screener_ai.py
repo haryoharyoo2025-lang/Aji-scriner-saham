@@ -1,160 +1,233 @@
 import json
+import math
+import time
+import urllib.request
 import datetime
 import yfinance as yf
 import pandas as pd
 
-# Gabungan lengkap emiten dari Watchlist Stockbit Anda + Saham Likuid BEI
-KODE_SAHAM = sorted(list(set([
-    "AADI", "AALI", "ADMF", "ADMR", "ADRO", "AGII", "AGRO", "AKRA", "ALII", "AMMN",
-    "AMRT", "ANJT", "ANTM", "APIC", "ARCI", "ARTO", "ASGR", "ASII", "ASLI", "ASSA",
-    "AUTO", "AVIA", "AYAM", "BACH", "BANK", "BBCA", "BBHI", "BBKP", "BBNI", "BBRI",
-    "BBRM", "BBSI", "BBTN", "BBYB", "BDMN", "BEEF", "BELI", "BEST", "BFIN", "BIPI",
-    "BJBR", "BJTM", "BKSL", "BLES", "BMRI", "BNBA", "BNBR", "BNII", "BNLI", "BREN",
-    "BRIS", "BRMS", "BRPT", "BSDE", "BSIM", "BSML", "BTPS", "BUDI", "BULL", "BUMI",
-    "BUVA", "BWPT", "CARS", "CBRE", "CDIA", "CINT", "CITA", "CLEO", "CMNP", "CPIN",
-    "CTBN", "CTRA", "CUAN", "DATA", "DCII", "DEWA", "DGWG", "DKFT", "DKHH", "DMAS",
-    "DOID", "DOOH", "DRMA", "DSFI", "DSNG", "DSSA", "DYAN", "ELSA", "EMTK", "ENRG",
-    "ERAA", "ESSA", "EXCL", "GOTO", "HEAL", "HRTA", "HRUM", "ICBP", "INCO", "INDF",
-    "INDY", "INKP", "ISAT", "ITMG", "JPFA", "KLBF", "MAPI", "MBMA", "MDKA", "MEDC",
-    "MIKA", "MINA", "MTEL", "MYOR", "NCKL", "PGAS", "PTBA", "PWON", "RAJA", "SIDO",
-    "SMGR", "SMRA", "SSIA", "TINS", "TKIM", "TLKM", "TOWR", "TPIA", "TSPC", "ULTJ",
-    "UNTR", "UNVR", "WINS"
-])))
+# Daftar cadangan (158 emiten pilihan Anda) jika sumber daftar BEI sedang tidak bisa diakses
+EMITEN_CADANGAN = [
+    "AADI", "AALI", "ADMF", "ADMR", "ADRO", "AGII", "AGRO", "AKRA", "ALII",
+    "AMMN", "AMRT", "ANJT", "ANTM", "APIC", "ARCI", "ARTO", "ASGR", "ASII",
+    "ASLI", "ASSA", "AUTO", "AVIA", "AYAM", "BACH", "BANK", "BBCA", "BBHI",
+    "BBKP", "BBNI", "BBRI", "BBRM", "BBSI", "BBTN", "BBYB", "BDMN", "BEEF",
+    "BELI", "BEST", "BFIN", "BIPI", "BJBR", "BJTM", "BKSL", "BLES", "BMRI",
+    "BMSR", "BMTR", "BNBA", "BNBR", "BNII", "BNLI", "BREN", "BRIS", "BRMS",
+    "BRPT", "BSDE", "BSIM", "BSML", "BTEL", "BTPS", "BUDI", "BULL", "BUMI",
+    "BUVA", "BVIC", "BWPT", "BYAN", "CDIA", "CINT", "CITA", "CLEO", "CMRY",
+    "CTBN", "CTRA", "CUAN", "DATA", "DCII", "DEWA", "DGNS", "DKFT", "DMAS",
+    "DOID", "DOOH", "DRMA", "DSFI", "DSNG", "DSSA", "DVLA", "DYAN", "ELSA",
+    "EMMI", "EMTK", "ENRG", "ERAA", "ESSA", "EXCL", "FISH", "FORE", "FORU",
+    "FPNI", "FUTR", "GDST", "GEMS", "GOTO", "HEAL", "HOKI", "HRTA", "HRUM",
+    "ICBP", "INCO", "INDF", "INDY", "INKP", "ISAT", "ITMG", "JPFA", "KBLI",
+    "KLBF", "MAPI", "MBMA", "MDKA", "MEDC", "MIKA", "MINA", "MTEL", "MYOR",
+    "NCKL", "NRCA", "PGAS", "POWR", "PTBA", "PWON", "RAJA", "RATU", "SCMA",
+    "SIDO", "SILO", "SMDR", "SMGR", "SMRA", "SRTG", "SSIA", "TINS", "TKIM",
+    "TLKM", "TOBA", "TOWR", "TPIA", "TRGU", "TSPC", "ULTJ", "UNTR", "UNVR",
+    "VICO", "WANG", "WIFI", "WINS"
+]
 
-EMITENS = [f"{k}.JK" for k in KODE_SAHAM]
+def ambil_semua_emiten_bei():
+    """Mengambil daftar lengkap seluruh emiten BEI secara otomatis."""
+    semua_kode = set(EMITEN_CADANGAN)
+    sumber_url = [
+        "https://githubusercontent.com",
+        "https://githubusercontent.com"
+    ]
+    for url in sumber_url:
+        try:
+            req = urllib.request.urlopen(url, timeout=15)
+            lines = req.read().decode("utf-8").splitlines()
+            for line in lines[1:]:
+                kolom = line.split(",")[0].strip().strip('"').upper()
+                if len(kolom) == 4 and kolom.isalpha():
+                    semua_kode.add(kolom)
+            if len(semua_kode) > 500:
+                print(f"Berhasil memuat {len(semua_kode)} emiten BEI dari sumber publik.")
+                break
+        except Exception as e:
+            print(f"Gagal mengakses sumber {url}: {e}")
+    return sorted(list(semua_kode))
+
+def buat_analisis_ai(harga, ema20, ema50, rsi, vol_ratio, mos):
+    catatan = []
+    skor = 50
+
+    if harga > ema20 and ema20 > ema50:
+        catatan.append("Tren bullish kuat di atas EMA20 & EMA50.")
+        skor += 15
+    elif harga > ema20:
+        catatan.append("Rebound jangka pendek di atas EMA20.")
+        skor += 10
+    else:
+        catatan.append("Tekanan jual masih mendominasi di bawah EMA20.")
+        skor -= 10
+
+    if rsi < 30:
+        catatan.append("RSI area jenuh jual (oversold), peluang pantulan teknikal.")
+        skor += 10
+    elif rsi > 70:
+        catatan.append("RSI area jenuh beli (overbought), rawan profit taking.")
+        skor -= 5
+    else:
+        catatan.append("Momentum RSI berada di zona netral-sehat.")
+        skor += 5
+
+    if vol_ratio >= 1.5:
+        catatan.append(f"Lonjakan volume {vol_ratio}x rata-rata (akumulasi).")
+        skor += 15
+
+    if mos > 15:
+        catatan.append(f"Valuasi murah (Undervalued, MoS {mos}%).")
+        skor += 15
+    elif mos < -15:
+        catatan.append("Harga sudah tergolong premium (Overvalued).")
+        skor -= 10
+
+    if skor >= 75:
+        sinyal = "STRONG BUY"
+    elif skor >= 60:
+        sinyal = "BUY"
+    elif skor >= 45:
+        sinyal = "HOLD / NEUTRAL"
+    else:
+        sinyal = "SELL / AVOID"
+
+    return sinyal, min(max(skor, 10), 99), " ".join(catatan)
 
 def proses_semua_saham():
-    # Unduh data historis 3 bulan sekaligus agar super cepat
-    data_bulk = yf.download(EMITENS, period="3mo", group_by="ticker", threads=True, progress=False)
-    hasil = []
+    kode_saham = ambil_semua_emiten_bei()
+    print(f"Memulai pemindaian {len(kode_saham)} emiten BEI...")
 
-    for kode in KODE_SAHAM:
-        ticker = f"{kode}.JK"
-        try:
-            df = data_bulk[ticker].dropna(subset=["Close"])
-            if len(df) < 20:
+    # Unduh data per kelompok (batch 200 saham) agar tidak membebani memori & jaringan
+    batch_size = 200
+    hasil_sementara = []
+
+    for i in range(0, len(kode_saham), batch_size):
+        batch = kode_saham[i:i + batch_size]
+        tickers = [f"{k}.JK" for k in batch]
+        print(f"Mengunduh batch {i+1} - {i+len(batch)}...")
+        data_bulk = yf.download(tickers, period="3mo", group_by="ticker", threads=True, progress=False)
+
+        for kode in batch:
+            ticker = f"{kode}.JK"
+            try:
+                if ticker not in data_bulk.columns.get_level_values(0):
+                    continue
+                df = data_bulk[ticker].dropna(subset=["Close"])
+                if len(df) < 26:
+                    continue
+
+                close = df["Close"]
+                high = df["High"]
+                low = df["Low"]
+                vol = df["Volume"]
+
+                harga = float(close.iloc[-1])
+                avg_vol = float(vol.rolling(window=20).mean().iloc[-1])
+
+                # Filter saham tidur: tetap loloskan jika masuk watchlist utama Anda
+                is_watchlist = kode in EMITEN_CADANGAN
+                if not is_watchlist and (harga <= 50 and avg_vol < 10000):
+                    continue
+
+                perubahan = float(((harga - close.iloc[-2]) / close.iloc[-2]) * 100)
+                ema20 = float(close.ewm(span=20, adjust=False).mean().iloc[-1])
+                ema50 = float(close.ewm(span=50, adjust=False).mean().iloc[-1])
+
+                # RSI 14
+                delta = close.diff()
+                gain = (delta.where(delta > 0, 0)).rolling(window=14).mean()
+                loss = (-delta.where(delta < 0, 0)).rolling(window=14).mean()
+                rs = gain / loss
+                rsi_val = (100 - (100 / (1 + rs))).iloc[-1]
+                rsi = float(rsi_val) if pd.notna(rsi_val) else 50.0
+
+                # MACD (12, 26, 9)
+                ema12 = close.ewm(span=12, adjust=False).mean()
+                ema26 = close.ewm(span=26, adjust=False).mean()
+                macd_line = ema12 - ema26
+                signal_line = macd_line.ewm(span=9, adjust=False).mean()
+                macd_status = "Bullish" if macd_line.iloc[-1] > signal_line.iloc[-1] else "Bearish"
+
+                # Bollinger Bands (20, 2)
+                sma20 = close.rolling(window=20).mean()
+                std20 = close.rolling(window=20).std()
+                bb_upper = float((sma20 + (2 * std20)).iloc[-1])
+                bb_lower = float((sma20 - (2 * std20)).iloc[-1])
+                bb_text = f"{round(bb_lower)} - {round(bb_upper)}"
+
+                # Support, Resistance, ATR, TP & SL
+                support_20 = float(low.tail(20).min())
+                resistance_20 = float(high.tail(20).max())
+                atr = float((high - low).tail(14).mean())
+                target_tp = round(harga + (2 * atr))
+                stop_loss = round(max(support_20 * 0.98, harga - (1.5 * atr)))
+
+                vol_ratio = round(float(vol.iloc[-1]) / avg_vol, 2) if avg_vol > 0 else 1.0
+
+                # Skor awal teknikal untuk menentukan prioritas ambil data fundamental (.info)
+                sinyal_awal, skor_awal, _ = buat_analisis_ai(harga, ema20, ema50, rsi, vol_ratio, 0)
+
+                df_chart = df.tail(30)
+                candlestick = [
+                    {
+                        "x": idx.strftime("%Y-%m-%d"),
+                        "y": [
+                            round(float(row["Open"])),
+                            round(float(row["High"])),
+                            round(float(row["Low"])),
+                            round(float(row["Close"]))
+                        ]
+                    }
+                    for idx, row in df_chart.iterrows()
+                ]
+
+                hasil_sementara.append({
+                    "kode": kode,
+                    "is_watchlist": is_watchlist,
+                    "harga": round(harga),
+                    "perubahan": round(perubahan, 2),
+                    "ema20": round(ema20, 1),
+                    "ema50": round(ema50, 1),
+                    "rsi": round(rsi, 1),
+                    "macd": macd_status,
+                    "bb": bb_text,
+                    "support": round(support_20),
+                    "resistance": round(resistance_20),
+                    "target_tp": target_tp,
+                    "stop_loss": stop_loss,
+                    "vol_ratio": vol_ratio,
+                    "skor_awal": skor_awal,
+                    "candlestick": candlestick
+                })
+            except Exception:
                 continue
 
-            close = df["Close"]
-            high = df["High"]
-            low = df["Low"]
-            vol = df["Volume"]
+    # Urutkan berdasarkan skor teknikal tertinggi agar saham potensial & watchlist diprioritaskan
+    hasil_sementara.sort(key=lambda x: (x["is_watchlist"], x["skor_awal"]), reverse=True)
 
-            harga = float(close.iloc[-1])
-            perubahan = float(((harga - close.iloc[-2]) / close.iloc[-2]) * 100)
+    hasil_final = []
+    for idx, item in enumerate(hasil_sementara):
+        kode = item["kode"]
+        nama_perusahaan = kode
+        sektor = "BEI"
+        per, pbv, eps, bvps, roe, harga_wajar, mos = 0, 0, 0, 0, 0, 0, 0
+        status_valuasi = "N/A"
 
-            ema20 = float(close.ewm(span=20, adjust=False).mean().iloc[-1])
-            ema50 = float(close.ewm(span=50, adjust=False).mean().iloc[-1])
+        # Ambil data fundamental (.info) untuk 250 saham teratas / watchlist agar aman dari blokir
+        if idx < 250 or item["is_watchlist"]:
+            try:
+                info = yf.Ticker(f"{kode}.JK").info
+                nama_perusahaan = info.get("shortName", kode)
+                sektor = info.get("sector", "BEI")
+                per_raw = info.get("trailingPE", 0)
+                pbv_raw = info.get("priceToBook", 0)
+                per = round(per_raw, 2) if isinstance(per_raw, (int, float)) and per_raw > 0 else 0
+                pbv = round(pbv_raw, 2) if isinstance(pbv_raw, (int, float)) and pbv_raw > 0 else 0
 
-            # Hitung RSI 14
-            delta = close.diff()
-            gain = (delta.where(delta > 0, 0)).rolling(window=14).mean()
-            loss = (-delta.where(delta < 0, 0)).rolling(window=14).mean()
-            rs = gain / loss
-            rsi_val = (100 - (100 / (1 + rs))).iloc[-1]
-            rsi = float(rsi_val) if pd.notna(rsi_val) else 50.0
-
-            # Support, Resistance & ATR
-            support_20 = float(low.tail(20).min())
-            resistance_20 = float(high.tail(20).max())
-            atr = float((high - low).tail(14).mean())
-
-            target_tp = round(harga + (2 * atr), 0)
-            stop_loss = round(max(support_20 * 0.98, harga - (1.5 * atr)), 0)
-
-            avg_vol = float(vol.rolling(window=20).mean().iloc[-1])
-            vol_ratio = float(vol.iloc[-1] / avg_vol) if avg_vol > 0 else 1.0
-
-            # Ambil info fundamental ringkas
-            info = yf.Ticker(ticker).info
-            nama_perusahaan = info.get("shortName", kode)
-            sektor = info.get("sector", "BEI")
-            per = info.get("trailingPE", 0)
-            pbv = info.get("priceToBook", 0)
-
-            per = round(per, 2) if isinstance(per, (int, float)) and 0 < per < 500 else 0
-            pbv = round(pbv, 2) if isinstance(pbv, (int, float)) and 0 < pbv < 100 else 0
-
-            # Mesin Skoring & Analisa
-            skor = 50
-            catatan = []
-
-            if harga > ema20 and ema20 > ema50:
-                skor += 15
-                catatan.append("Uptrend kuat di atas EMA20 & EMA50.")
-            elif harga > ema20:
-                skor += 8
-                catatan.append("Rebound jangka pendek di atas EMA20.")
-            else:
-                skor -= 10
-                catatan.append("Tren melemah di bawah EMA20.")
-
-            if rsi < 32:
-                skor += 15
-                catatan.append(f"Jenuh jual (RSI {rsi:.0f}), potensi pantulan.")
-            elif 50 <= rsi <= 68:
-                skor += 10
-                catatan.append("Momentum bullish sehat.")
-            elif rsi > 75:
-                skor -= 10
-                catatan.append("Overbought, rawan profit taking.")
-
-            if vol_ratio >= 1.5:
-                skor += 12
-                catatan.append(f"Lonjakan volume {vol_ratio:.1f}x rata-rata.")
-
-            if 0 < per < 12 and 0 < pbv < 1.5:
-                skor += 8
-                catatan.append("Valuasi murah (Undervalued).")
-
-            skor = max(1, min(99, skor))
-            if skor >= 75:
-                sinyal = "STRONG BUY"
-            elif skor >= 60:
-                sinyal = "BUY"
-            elif skor >= 45:
-                sinyal = "WAIT"
-            else:
-                sinyal = "SELL"
-
-            hasil.append({
-                "ticker": kode,
-                "nama": nama_perusahaan,
-                "sektor": sektor,
-                "harga": round(harga, 0),
-                "perubahan_persen": round(perubahan, 2),
-                "ema20": round(ema20, 0),
-                "ema50": round(ema50, 0),
-                "rsi": round(rsi, 1),
-                "vol_ratio": round(vol_ratio, 2),
-                "per": per,
-                "pbv": pbv,
-                "support": round(support_20, 0),
-                "resistance": round(resistance_20, 0),
-                "tp": target_tp,
-                "sl": stop_loss,
-                "sinyal": sinyal,
-                "skor_ai": skor,
-                "alasan_singkat": " ".join(catatan[:2]),
-                "analisa_lengkap": " ".join(catatan)
-            })
-        except Exception as e:
-            print(f"Skip {kode}: {e}")
-
-    hasil.sort(key=lambda x: x["skor_ai"], reverse=True)
-    return hasil
-
-if __name__ == "__main__":
-    data_hasil = proses_semua_saham()
-    wib = datetime.timezone(datetime.timedelta(hours=7))
-    waktu_sekarang = datetime.datetime.now(wib).strftime("%d %b %Y, %H:%M WIB")
-
-    output = {
-        "last_updated": waktu_sekarang,
-        "total_emiten": len(data_hasil),
-        "data": data_hasil
-    }
-
-    with open("data_screener.json", "w") as f:
-        json.dump(output, f, indent=2)
-    print(f"Selesai memproses {len(data_hasil)} emiten!")
+                eps_raw = info.get("trailingEps") or 0
+                bvps_raw = info.get("bookValue") or 0
+                roe_raw = info.get("returnOnEquity") or 0
+                eps = round(eps_raw, 2) if isinstance(eps_raw, (int, float)) else 0
