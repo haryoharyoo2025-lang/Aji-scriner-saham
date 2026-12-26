@@ -6,7 +6,6 @@ import datetime
 import yfinance as yf
 import pandas as pd
 
-# Daftar cadangan (158 emiten pilihan Anda) jika sumber daftar BEI sedang tidak bisa diakses
 EMITEN_CADANGAN = [
     "AADI", "AALI", "ADMF", "ADMR", "ADRO", "AGII", "AGRO", "AKRA", "ALII",
     "AMMN", "AMRT", "ANJT", "ANTM", "APIC", "ARCI", "ARTO", "ASGR", "ASII",
@@ -28,8 +27,8 @@ EMITEN_CADANGAN = [
     "VICO", "WANG", "WIFI", "WINS"
 ]
 
+
 def ambil_semua_emiten_bei():
-    """Mengambil daftar lengkap seluruh emiten BEI secara otomatis."""
     semua_kode = set(EMITEN_CADANGAN)
     sumber_url = [
         "https://githubusercontent.com",
@@ -44,16 +43,16 @@ def ambil_semua_emiten_bei():
                 if len(kolom) == 4 and kolom.isalpha():
                     semua_kode.add(kolom)
             if len(semua_kode) > 500:
-                print(f"Berhasil memuat {len(semua_kode)} emiten BEI dari sumber publik.")
+                print(f"Berhasil memuat {len(semua_kode)} emiten BEI.")
                 break
         except Exception as e:
-            print(f"Gagal mengakses sumber {url}: {e}")
+            print(f"Info sumber {url}: {e}")
     return sorted(list(semua_kode))
+
 
 def buat_analisis_ai(harga, ema20, ema50, rsi, vol_ratio, mos):
     catatan = []
     skor = 50
-
     if harga > ema20 and ema20 > ema50:
         catatan.append("Tren bullish kuat di atas EMA20 & EMA50.")
         skor += 15
@@ -95,12 +94,9 @@ def buat_analisis_ai(harga, ema20, ema50, rsi, vol_ratio, mos):
         sinyal = "SELL / AVOID"
 
     return sinyal, min(max(skor, 10), 99), " ".join(catatan)
-
 def proses_semua_saham():
     kode_saham = ambil_semua_emiten_bei()
     print(f"Memulai pemindaian {len(kode_saham)} emiten BEI...")
-
-    # Unduh data per kelompok (batch 200 saham) agar tidak membebani memori & jaringan
     batch_size = 200
     hasil_sementara = []
 
@@ -126,9 +122,8 @@ def proses_semua_saham():
 
                 harga = float(close.iloc[-1])
                 avg_vol = float(vol.rolling(window=20).mean().iloc[-1])
-
-                # Filter saham tidur: tetap loloskan jika masuk watchlist utama Anda
                 is_watchlist = kode in EMITEN_CADANGAN
+
                 if not is_watchlist and (harga <= 50 and avg_vol < 10000):
                     continue
 
@@ -136,7 +131,6 @@ def proses_semua_saham():
                 ema20 = float(close.ewm(span=20, adjust=False).mean().iloc[-1])
                 ema50 = float(close.ewm(span=50, adjust=False).mean().iloc[-1])
 
-                # RSI 14
                 delta = close.diff()
                 gain = (delta.where(delta > 0, 0)).rolling(window=14).mean()
                 loss = (-delta.where(delta < 0, 0)).rolling(window=14).mean()
@@ -144,21 +138,18 @@ def proses_semua_saham():
                 rsi_val = (100 - (100 / (1 + rs))).iloc[-1]
                 rsi = float(rsi_val) if pd.notna(rsi_val) else 50.0
 
-                # MACD (12, 26, 9)
                 ema12 = close.ewm(span=12, adjust=False).mean()
                 ema26 = close.ewm(span=26, adjust=False).mean()
                 macd_line = ema12 - ema26
                 signal_line = macd_line.ewm(span=9, adjust=False).mean()
                 macd_status = "Bullish" if macd_line.iloc[-1] > signal_line.iloc[-1] else "Bearish"
 
-                # Bollinger Bands (20, 2)
                 sma20 = close.rolling(window=20).mean()
                 std20 = close.rolling(window=20).std()
                 bb_upper = float((sma20 + (2 * std20)).iloc[-1])
                 bb_lower = float((sma20 - (2 * std20)).iloc[-1])
                 bb_text = f"{round(bb_lower)} - {round(bb_upper)}"
 
-                # Support, Resistance, ATR, TP & SL
                 support_20 = float(low.tail(20).min())
                 resistance_20 = float(high.tail(20).max())
                 atr = float((high - low).tail(14).mean())
@@ -166,9 +157,7 @@ def proses_semua_saham():
                 stop_loss = round(max(support_20 * 0.98, harga - (1.5 * atr)))
 
                 vol_ratio = round(float(vol.iloc[-1]) / avg_vol, 2) if avg_vol > 0 else 1.0
-
-                # Skor awal teknikal untuk menentukan prioritas ambil data fundamental (.info)
-                sinyal_awal, skor_awal, _ = buat_analisis_ai(harga, ema20, ema50, rsi, vol_ratio, 0)
+                _, skor_awal, _ = buat_analisis_ai(harga, ema20, ema50, rsi, vol_ratio, 0)
 
                 df_chart = df.tail(30)
                 candlestick = [
@@ -205,10 +194,9 @@ def proses_semua_saham():
             except Exception:
                 continue
 
-    # Urutkan berdasarkan skor teknikal tertinggi agar saham potensial & watchlist diprioritaskan
     hasil_sementara.sort(key=lambda x: (x["is_watchlist"], x["skor_awal"]), reverse=True)
-
     hasil_final = []
+
     for idx, item in enumerate(hasil_sementara):
         kode = item["kode"]
         nama_perusahaan = kode
@@ -216,7 +204,6 @@ def proses_semua_saham():
         per, pbv, eps, bvps, roe, harga_wajar, mos = 0, 0, 0, 0, 0, 0, 0
         status_valuasi = "N/A"
 
-        # Ambil data fundamental (.info) untuk 250 saham teratas / watchlist agar aman dari blokir
         if idx < 250 or item["is_watchlist"]:
             try:
                 info = yf.Ticker(f"{kode}.JK").info
@@ -231,3 +218,66 @@ def proses_semua_saham():
                 bvps_raw = info.get("bookValue") or 0
                 roe_raw = info.get("returnOnEquity") or 0
                 eps = round(eps_raw, 2) if isinstance(eps_raw, (int, float)) else 0
+                bvps = round(bvps_raw, 2) if isinstance(bvps_raw, (int, float)) else 0
+                roe = round(roe_raw * 100, 2) if isinstance(roe_raw, (int, float)) else 0
+
+                if eps > 0 and bvps > 0:
+                    harga_wajar = round(math.sqrt(22.5 * eps * bvps))
+                    mos = round(((harga_wajar - item["harga"]) / harga_wajar) * 100, 1)
+                    status_valuasi = f"Undervalued ({mos}%)" if mos > 0 else f"Overvalued ({mos}%)"
+                else:
+                    status_valuasi = "N/A (EPS/BVPS Negatif)"
+                time.sleep(0.15)
+            except Exception:
+                pass
+
+        sinyal, skor_ai, analisis_ai = buat_analisis_ai(
+            item["harga"], item["ema20"], item["ema50"], item["rsi"], item["vol_ratio"], mos
+        )
+        chart_data = item["candlestick"] if (idx < 250 or item["is_watchlist"]) else []
+
+        hasil_final.append({
+            "kode": kode,
+            "nama": nama_perusahaan,
+            "sektor": sektor,
+            "harga": item["harga"],
+            "perubahan": item["perubahan"],
+            "ema20": item["ema20"],
+            "ema50": item["ema50"],
+            "rsi": item["rsi"],
+            "macd": item["macd"],
+            "bb": item["bb"],
+            "support": item["support"],
+            "resistance": item["resistance"],
+            "target_tp": item["target_tp"],
+            "stop_loss": item["stop_loss"],
+            "vol_ratio": item["vol_ratio"],
+            "per": per,
+            "pbv": pbv,
+            "eps": eps,
+            "bvps": bvps,
+            "roe": roe,
+            "harga_wajar": harga_wajar,
+            "mos": mos,
+            "status_valuasi": status_valuasi,
+            "sinyal": sinyal,
+            "skor_ai": skor_ai,
+            "analisis_ai": analisis_ai,
+            "candlestick": chart_data
+        })
+
+    hasil_final.sort(key=lambda x: x["skor_ai"], reverse=True)
+    output = {
+        "updated_at": datetime.datetime.now().strftime("%Y-%m-%d %H:%M WIB"),
+        "total_emiten": len(hasil_final),
+        "data": hasil_final
+    }
+
+    with open("data_saham.json", "w", encoding="utf-8") as f:
+        json.dump(output, f, ensure_ascii=False, separators=(",", ":"))
+
+    print(f"Selesai! Berhasil memproses {len(hasil_final)} emiten ke data_saham.json")
+
+
+if __name__ == "__main__":
+    proses_semua_saham()
