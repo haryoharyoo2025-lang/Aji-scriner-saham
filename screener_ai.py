@@ -27,26 +27,19 @@ EMITEN_CADANGAN = [
     "VICO", "WANG", "WIFI", "WINS"
 ]
 
+
 def ambil_semua_emiten_bei():
     semua_kode = set(EMITEN_CADANGAN)
-    sumber_url = [
-        "https://githubusercontent.com",
-        "https://githubusercontent.com"
-    ]
-    for url in sumber_url:
-        try:
-            req = urllib.request.urlopen(url, timeout=15)
-            lines = req.read().decode("utf-8").splitlines()
-            for line in lines[1:]:
-                kolom = line.split(",")[0].strip().strip('"').upper()
-                if len(kolom) == 4 and kolom.isalpha():
-                    semua_kode.add(kolom)
-            if len(semua_kode) > 500:
-                break
-        except Exception:
-            pass
+    try:
+        with open("daftar_emiten.txt", "r", encoding="utf-8") as f:
+            for kata in f.read().replace(",", " ").split():
+                kode = kata.strip().upper()
+                if len(kode) == 4 and kode.isalpha():
+                    semua_kode.add(kode)
+    except Exception as e:
+        print(f"Info baca daftar_emiten.txt: {e}")
     return sorted(list(semua_kode))
-
+    
 def buat_analisis_ai(harga, ema20, ema50, rsi, vol_ratio, mos):
     catatan = []
     skor = 50
