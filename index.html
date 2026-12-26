@@ -5,164 +5,184 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Screener Saham BEI PRO</title>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: sans-serif; }
     body { background: #0b0f19; color: #e2e8f0; padding: 16px; max-width: 600px; margin: auto; }
     header { margin-bottom: 14px; border-bottom: 1px solid #1e293b; padding-bottom: 12px; }
     h1 { font-size: 19px; color: #38bdf8; }
     .meta { font-size: 11px; color: #94a3b8; margin-top: 3px; }
-    .controls { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
-    input { width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid #334155; background: #1e293b; color: #fff; font-size: 14px; margin-bottom: 6px; }
-    .filter-row { display: flex; gap: 6px; width: 100%; overflow-x: auto; padding-bottom: 4px; }
-    .filter-btn { padding: 7px 12px; border-radius: 8px; border: 1px solid #334155; background: #1e293b; color: #cbd5e1; font-size: 12px; cursor: pointer; white-space: nowrap; }
-    .filter-btn.active { background: #0284c7; color: #fff; border-color: #0284c7; font-weight: 600; }
+    input { width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid #334155; background: #1e293b; color: #fff; font-size: 14px; margin-bottom: 8px; }
+    .frow { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 10px; }
+    .fbtn { padding: 7px 12px; border-radius: 8px; border: 1px solid #334155; background: #1e293b; color: #cbd5e1; font-size: 12px; cursor: pointer; white-space: nowrap; }
+    .fbtn.act { background: #0284c7; color: #fff; border-color: #0284c7; font-weight: bold; }
     .card { background: #131b2e; border: 1px solid #1e293b; border-radius: 12px; padding: 14px; margin-bottom: 12px; cursor: pointer; }
-    .card:active { border-color: #38bdf8; }
-    .card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-    .ticker { font-size: 18px; font-weight: bold; color: #fff; }
-    .sub-name { font-size: 11px; color: #64748b; display: block; margin-top: 2px; }
-    .price-box { text-align: right; }
-    .price { font-size: 16px; font-weight: bold; }
-    .up { color: #22c55e; } .down { color: #ef4444; }
-    .badge { padding: 3px 8px; border-radius: 6px; font-size: 10px; font-weight: bold; vertical-align: middle; margin-left: 8px; }
-    .STRONG-BUY { background: rgba(34, 197, 94, 0.2); color: #4ade80; border: 1px solid #22c55e; }
-    .BUY { background: rgba(56, 189, 248, 0.2); color: #7dd3fc; border: 1px solid #38bdf8; }
-    .WAIT { background: rgba(234, 179, 8, 0.2); color: #facc15; border: 1px solid #eab308; }
-    .SELL { background: rgba(239, 68, 68, 0.2); color: #f87171; border: 1px solid #ef4444; }
-    .metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; background: #0b0f19; padding: 8px; border-radius: 8px; margin-bottom: 8px; text-align: center; font-size: 12px; }
-    .metric-label { display: block; color: #64748b; font-size: 10px; }
-    .reason { font-size: 12.5px; color: #cbd5e1; line-height: 1.4; }
-    .tap-hint { font-size: 11px; color: #38bdf8; margin-top: 8px; text-align: right; }
-    .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 99; padding: 16px; overflow-y: auto; align-items: center; justify-content: center; }
-    .modal-box { background: #131b2e; border: 1px solid #334155; border-radius: 14px; padding: 18px; width: 100%; max-width: 500px; }
-    .modal-header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 1px solid #1e293b; padding-bottom: 10px; margin-bottom: 12px; }
-    .close-btn { background: #1e293b; border: none; color: #fff; font-size: 18px; padding: 4px 10px; border-radius: 8px; cursor: pointer; }
-    .plan-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 12px 0; }
-    .plan-item { background: #0b0f19; padding: 10px; border-radius: 8px; border: 1px solid #1e293b; }
-    .plan-item label { font-size: 11px; color: #94a3b8; display: block; }
-    .plan-item strong { font-size: 15px; color: #fff; }
-    .tv-btn { display: block; width: 100%; text-align: center; background: #0284c7; color: #fff; text-decoration: none; padding: 12px; border-radius: 8px; font-weight: bold; margin-top: 14px; font-size: 14px; }
+    .ctop { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .tkr { font-size: 18px; font-weight: bold; color: #fff; }
+    .sub { font-size: 11px; color: #64748b; display: block; margin-top: 2px; }
+    .pbox { text-align: right; }
+    .prc { font-size: 16px; font-weight: bold; }
+    .up { color: #22c55e; } .dn { color: #ef4444; }
+    .bdg { padding: 3px 8px; border-radius: 6px; font-size: 10px; font-weight: bold; margin-left: 8px; }
+    .STRONG-BUY { background: rgba(34,197,94,0.2); color: #4ade80; border: 1px solid #22c55e; }
+    .BUY { background: rgba(56,189,248,0.2); color: #7dd3fc; border: 1px solid #38bdf8; }
+    .WAIT { background: rgba(234,179,8,0.2); color: #facc15; border: 1px solid #eab308; }
+    .SELL { background: rgba(239,68,68,0.2); color: #f87171; border: 1px solid #ef4444; }
+    .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; background: #0b0f19; padding: 8px; border-radius: 8px; margin-bottom: 8px; text-align: center; font-size: 12px; }
+    .lbl { display: block; color: #64748b; font-size: 10px; }
+    .rsn { font-size: 12.5px; color: #cbd5e1; line-height: 1.4; }
+    .hint { font-size: 11px; color: #38bdf8; margin-top: 8px; text-align: right; }
+    .ovl { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 99; padding: 16px; align-items: center; justify-content: center; }
+    .mbox { background: #131b2e; border: 1px solid #334155; border-radius: 14px; padding: 18px; width: 100%; max-width: 500px; }
+    .mhdr { display: flex; justify-content: space-between; border-bottom: 1px solid #1e293b; padding-bottom: 10px; margin-bottom: 12px; }
+    .cbtn { background: #1e293b; border: none; color: #fff; font-size: 16px; padding: 4px 10px; border-radius: 8px; cursor: pointer; }
+    .pgrid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 12px 0; }
+    .pitem { background: #0b0f19; padding: 10px; border-radius: 8px; border: 1px solid #1e293b; }
+    .pitem small { font-size: 11px; color: #94a3b8; display: block; }
+    .pitem b { font-size: 15px; color: #fff; }
+    .tbtn { display: block; width: 100%; text-align: center; background: #0284c7; color: #fff; text-decoration: none; padding: 12px; border-radius: 8px; font-weight: bold; margin-top: 12px; font-size: 14px; }
   </style>
 </head>
 <body>
   <header>
-    <div>
-      <h1>Screener Saham BEI PRO</h1>
-      <div class="meta" id="lastUpdated">Memuat data pasar...</div>
-    </div>
+    <h1>Screener Saham BEI PRO</h1>
+    <div class="meta" id="upd">Memuat data pasar...</div>
   </header>
 
-  <div class="controls">
-    <input type="text" id="searchInput" placeholder="Cari kode atau nama emiten (mis. BBCA, ADRO)..." onkeyup="renderCards()">
-    <div class="filter-row">
-      <button class="filter-btn active" onclick="setFilter('ALL', this)">Semua</button>
-      <button class="filter-btn" onclick="setFilter('STRONG BUY', this)">Strong Buy</button>
-      <button class="filter-btn" onclick="setFilter('BUY', this)">Semua Buy</button>
-      <button class="filter-btn" onclick="setFilter('UNDERVALUED', this)">Murah (PER &lt; 12)</button>
-      <button class="filter-btn" onclick="setFilter('OVERSOLD', this)">Jenuh Jual (RSI &lt; 35)</button>
-    </div>
+  <input type="text" id="q" placeholder="Cari kode atau nama emiten..." onkeyup="draw()">
+  <div class="frow">
+    <button class="fbtn act" onclick="flt('ALL', this)">Semua</button>
+    <button class="fbtn" onclick="flt('SB', this)">Strong Buy</button>
+    <button class="fbtn" onclick="flt('BUY', this)">Semua Buy</button>
+    <button class="fbtn" onclick="flt('LOW', this)">PER &lt; 12</button>
+    <button class="fbtn" onclick="flt('RSI', this)">RSI &lt; 35</button>
   </div>
 
-  <div id="listContainer"></div>
+  <div id="box"></div>
 
-  <div class="modal-overlay" id="detailModal" onclick="closeModal(event)">
-    <div class="modal-box" onclick="event.stopPropagation()">
-      <div class="modal-header">
+  <div class="ovl" id="mdl" onclick="if(event.target.id==='mdl')this.style.display='none'">
+    <div class="mbox">
+      <div class="mhdr">
         <div>
-          <h2 id="mTicker" style="color:#fff; font-size:20px;"></h2>
-          <div id="mName" style="font-size:12px; color:#94a3b8;"></div>
+          <h2 id="mt" style="color:#fff;font-size:19px;"></h2>
+          <div id="mn" style="font-size:12px;color:#94a3b8;"></div>
         </div>
-        <button class="close-btn" onclick="document.getElementById('detailModal').style.display='none'">✕</button>
+        <button class="cbtn" onclick="document.getElementById('mdl').style.display='none'">X</button>
       </div>
-      <div id="mAnalysis" style="font-size:13px; line-height:1.5; color:#e2e8f0; background:#0b0f19; padding:10px; border-radius:8px;"></div>
-      
-      <div class="plan-grid">
-        <div class="plan-item"><label>Target Profit (TP)</label><strong id="mTP" style="color:#4ade80;"></strong></div>
-        <div class="plan-item"><label>Batas Risiko (Stop Loss)</label><strong id="mSL" style="color:#f87171;"></strong></div>
-        <div class="plan-item"><label>Support 20 Hari</label><strong id="mSup"></strong></div>
-        <div class="plan-item"><label>Resistance 20 Hari</label><strong id="mRes"></strong></div>
-        <div class="plan-item"><label>EMA 20 / EMA 50</label><strong id="mEma"></strong></div>
-        <div class="plan-item"><label>Lonjakan Volume</label><strong id="mVol"></strong></div>
+      <div id="ma" style="font-size:13px;line-height:1.5;background:#0b0f19;padding:10px;border-radius:8px;"></div>
+      <div class="pgrid">
+        <div class="pitem"><small>Target Profit (TP)</small><b id="mtp" style="color:#4ade80;"></b></div>
+        <div class="pitem"><small>Stop Loss (SL)</small><b id="msl" style="color:#f87171;"></b></div>
+        <div class="pitem"><small>Support 20H</small><b id="msup"></b></div>
+        <div class="pitem"><small>Resistance 20H</small><b id="mres"></b></div>
+        <div class="pitem"><small>EMA 20 / 50</small><b id="mema"></b></div>
+        <div class="pitem"><small>Lonjakan Volume</small><b id="mvol"></b></div>
       </div>
-
-      <a id="mChartLink" href="#" target="_blank" class="tv-btn">Buka Grafik Candlestick di TradingView ↗</a>
+      <a id="mlink" href="#" target="_blank" class="tbtn">Lihat Grafik di TradingView</a>
     </div>
   </div>
 
   <script>
-    let allStocks = [];
-    let currentFilter = 'ALL';
+    var db = [];
+    var mode = 'ALL';
 
-    function el(tag, className, text) {
-      const node = document.createElement(tag);
-      if (className) node.className = className;
-      if (text !== undefined) node.innerText = text;
-      return node;
+    function mk(t, c, txt) {
+      var e = document.createElement(t);
+      if (c) e.className = c;
+      if (txt !== undefined) e.textContent = txt;
+      return e;
     }
 
-    async function loadData() {
-      try {
-        const res = await fetch('./data_screener.json?t=' + Date.now());
-        const json = await res.json();
-        document.getElementById('lastUpdated').innerText = 'Update: ' + json.last_updated + ' • ' + (json.total_emiten || json.data.length) + ' Emiten';
-        allStocks = json.data || [];
-        renderCards();
-      } catch (e) {
-        document.getElementById('lastUpdated').innerText = 'Gagal memuat data pasar.';
-      }
-    }
-
-    function setFilter(filter, btn) {
-      currentFilter = filter;
-      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      renderCards();
-    }
-
-    function openDetail(ticker) {
-      const s = allStocks.find(item => item.ticker === ticker);
-      if (!s) return;
-      document.getElementById('mTicker').innerText = s.ticker + ' • Rp ' + s.harga.toLocaleString('id-ID');
-      document.getElementById('mName').innerText = (s.nama || '') + ' (' + (s.sektor || 'BEI') + ')';
-      document.getElementById('mAnalysis').innerText = s.analisa_lengkap || s.alasan_singkat;
-      document.getElementById('mTP').innerText = s.tp ? 'Rp ' + s.tp.toLocaleString('id-ID') : '-';
-      document.getElementById('mSL').innerText = s.sl ? 'Rp ' + s.sl.toLocaleString('id-ID') : '-';
-      document.getElementById('mSup').innerText = s.support ? 'Rp ' + s.support.toLocaleString('id-ID') : '-';
-      document.getElementById('mRes').innerText = s.resistance ? 'Rp ' + s.resistance.toLocaleString('id-ID') : '-';
-      document.getElementById('mEma').innerText = s.ema20 ? s.ema20.toLocaleString('id-ID') + ' / ' + s.ema50.toLocaleString('id-ID') : '-';
-      document.getElementById('mVol').innerText = s.vol_ratio ? s.vol_ratio + 'x rata-rata' : '-';
-      document.getElementById('mChartLink').href = 'https://tradingview.com' + s.ticker + '/';
-      document.getElementById('detailModal').style.display = 'flex';
-    }
-
-    function closeModal(e) {
-      if (e.target.id === 'detailModal') {
-        document.getElementById('detailModal').style.display = 'none';
-      }
-    }
-
-    function renderCards() {
-      const query = document.getElementById('searchInput').value.toUpperCase();
-      const container = document.getElementById('listContainer');
-      container.innerHTML = '';
-
-      const filtered = allStocks.filter(item => {
-        const matchText = item.ticker.includes(query) || (item.nama && item.nama.toUpperCase().includes(query));
-        let matchFilter = true;
-        if (currentFilter === 'STRONG BUY') matchFilter = item.sinyal === 'STRONG BUY';
-        else if (currentFilter === 'BUY') matchFilter = item.sinyal.includes('BUY');
-        else if (currentFilter === 'UNDERVALUED') matchFilter = item.per > 0 && item.per < 12;
-        else if (currentFilter === 'OVERSOLD') matchFilter = item.rsi < 35;
-        return matchText && matchFilter;
+    fetch('./data_screener.json?v=' + Date.now())
+      .then(function(r) { return r.json(); })
+      .then(function(j) {
+        db = j.data || [];
+        document.getElementById('upd').textContent = 'Update: ' + j.last_updated + ' (' + db.length + ' Emiten)';
+        draw();
+      })
+      .catch(function() {
+        document.getElementById('upd').textContent = 'Gagal memuat data_screener.json';
       });
 
-      filtered.forEach(s => {
-        const card = el('div', 'card');
-        card.onclick = function() { openDetail(s.ticker); };
+    function flt(m, btn) {
+      mode = m;
+      var btns = document.querySelectorAll('.fbtn');
+      for (var i = 0; i < btns.length; i++) btns[i].classList.remove('act');
+      btn.classList.add('act');
+      draw();
+    }
 
-        const top = el('div', 'card-top');
-        const left = el('div');
-        left.appendChild(el('span', 'ticker', s.ticker));
-        left.appendChild(el('span', 'badge ' + s.sinyal.replace(' ', '-'), s.sinyal));
-        left.appendChild(el('span', 'sub-name', s.nama || ''));
+    function show(idx) {
+      var s = db[idx];
+      if (!s) return;
+      document.getElementById('mt').textContent = s.ticker + ' - Rp ' + s.harga.toLocaleString('id-ID');
+      document.getElementById('mn').textContent = (s.nama || '') + ' (' + (s.sektor || 'BEI') + ')';
+      document.getElementById('ma').textContent = s.analisa_lengkap || s.alasan_singkat;
+      document.getElementById('mtp').textContent = s.tp ? 'Rp ' + s.tp.toLocaleString('id-ID') : '-';
+      document.getElementById('msl').textContent = s.sl ? 'Rp ' + s.sl.toLocaleString('id-ID') : '-';
+      document.getElementById('msup').textContent = s.support ? 'Rp ' + s.support.toLocaleString('id-ID') : '-';
+      document.getElementById('mres').textContent = s.resistance ? 'Rp ' + s.resistance.toLocaleString('id-ID') : '-';
+      document.getElementById('mema').textContent = s.ema20 ? s.ema20.toLocaleString('id-ID') + ' / ' + s.ema50.toLocaleString('id-ID') : '-';
+      document.getElementById('mvol').textContent = s.vol_ratio ? s.vol_ratio + 'x' : '-';
+      document.getElementById('mlink').href = 'https://tradingview.com' + s.ticker + '/';
+      document.getElementById('mdl').style.display = 'flex';
+    }
 
-        const right = el('div', 'price-box');
+    function draw() {
+      var q = document.getElementById('q').value.toUpperCase();
+      var box = document.getElementById('box');
+      box.innerHTML = '';
+
+      for (var i = 0; i < db.length; i++) {
+        var s = db[i];
+        var okText = s.ticker.indexOf(q) > -1 || (s.nama && s.nama.toUpperCase().indexOf(q) > -1);
+        var okMode = true;
+        if (mode === 'SB') okMode = s.sinyal === 'STRONG BUY';
+        else if (mode === 'BUY') okMode = s.sinyal.indexOf('BUY') > -1;
+        else if (mode === 'LOW') okMode = s.per > 0 && s.per < 12;
+        else if (mode === 'RSI') okMode = s.rsi < 35;
+
+        if (!okText || !okMode) continue;
+
+        var card = mk('div', 'card');
+        card.setAttribute('data-i', i);
+        card.onclick = function() { show(parseInt(this.getAttribute('data-i'))); };
+
+        var top = mk('div', 'ctop');
+        var k1 = mk('div');
+        k1.appendChild(mk('span', 'tkr', s.ticker));
+        k1.appendChild(mk('span', 'bdg ' + s.sinyal.replace(' ', '-'), s.sinyal));
+        k1.appendChild(mk('span', 'sub', s.nama || ''));
+
+        var k2 = mk('div', 'pbox');
+        k2.appendChild(mk('div', 'prc', 'Rp ' + s.harga.toLocaleString('id-ID')));
+        var sg = s.perubahan_persen >= 0 ? '+' : '';
+        var ch = mk('div', s.perubahan_persen >= 0 ? 'up' : 'dn', sg + s.perubahan_persen + '%');
+        ch.style.fontSize = '12px';
+        k2.appendChild(ch);
+
+        top.appendChild(k1);
+        top.appendChild(k2);
+
+        var gr = mk('div', 'grid');
+        var pairs = [
+          ['SKOR', s.skor_ai + '/100'],
+          ['RSI', String(s.rsi)],
+          ['PER', s.per > 0 ? s.per + 'x' : '-'],
+          ['PBV', s.pbv > 0 ? s.pbv + 'x' : '-']
+        ];
+        for (var j = 0; j < pairs.length; j++) {
+          var cell = mk('div');
+          cell.appendChild(mk('span', 'lbl', pairs[j][0]));
+          cell.appendChild(mk('b', '', pairs[j][1]));
+          gr.appendChild(cell);
+        }
+
+        card.appendChild(top);
+        card.appendChild(gr);
+        card.appendChild(mk('div', 'rsn', s.alasan_singkat));
+        card.appendChild(mk('div', 'hint', 'Ketuk untuk TP/SL & grafik ->'));
+        box.appendChild(card);
+      }
+    }
+  </script>
+</body>
+</html>
