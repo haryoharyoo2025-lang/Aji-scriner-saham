@@ -1,0 +1,35 @@
+name: Update Screener Saham
+
+on:
+  schedule:
+    - cron: '*/15 2-9 * * 1-5'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  run-screener:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Jalankan Screener
+        run: python screener_ai.py
+
+      - name: Simpan hasil ke GitHub
+        run: |
+          git config --global user.name "Screener Bot"
+          git config --global user.email "bot@github.com"
+          git add data_screener.json
+          git commit -m "Auto-update data screener" || exit 0
+          git push
