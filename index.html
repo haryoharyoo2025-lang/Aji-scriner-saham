@@ -7,7 +7,7 @@
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body { background: #0b0f19; color: #e2e8f0; padding: 16px; max-width: 600px; margin: auto; }
-    header { margin-bottom: 14px; border-bottom: 1px solid #1e293b; padding-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+    header { margin-bottom: 14px; border-bottom: 1px solid #1e293b; padding-bottom: 12px; }
     h1 { font-size: 19px; color: #38bdf8; }
     .meta { font-size: 11px; color: #94a3b8; margin-top: 3px; }
     .controls { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
@@ -15,8 +15,8 @@
     .filter-row { display: flex; gap: 6px; width: 100%; overflow-x: auto; padding-bottom: 4px; }
     .filter-btn { padding: 7px 12px; border-radius: 8px; border: 1px solid #334155; background: #1e293b; color: #cbd5e1; font-size: 12px; cursor: pointer; white-space: nowrap; }
     .filter-btn.active { background: #0284c7; color: #fff; border-color: #0284c7; font-weight: 600; }
-    .card { background: #131b2e; border: 1px solid #1e293b; border-radius: 12px; padding: 14px; margin-bottom: 12px; cursor: pointer; transition: transform 0.1s, border-color 0.2s; }
-    .card:active { transform: scale(0.98); border-color: #38bdf8; }
+    .card { background: #131b2e; border: 1px solid #1e293b; border-radius: 12px; padding: 14px; margin-bottom: 12px; cursor: pointer; }
+    .card:active { border-color: #38bdf8; }
     .card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
     .ticker { font-size: 18px; font-weight: bold; color: #fff; }
     .sub-name { font-size: 11px; color: #64748b; display: block; margin-top: 2px; }
@@ -115,16 +115,16 @@
     function openDetail(ticker) {
       const s = allStocks.find(item => item.ticker === ticker);
       if (!s) return;
-      document.getElementById('mTicker').innerText = `${s.ticker} • Rp ${s.harga.toLocaleString('id-ID')}`;
-      document.getElementById('mName').innerText = `${s.nama || ''} (${s.sektor || 'BEI'})`;
+      document.getElementById('mTicker').innerText = s.ticker + ' • Rp ' + s.harga.toLocaleString('id-ID');
+      document.getElementById('mName').innerText = (s.nama || '') + ' (' + (s.sektor || 'BEI') + ')';
       document.getElementById('mAnalysis').innerText = s.analisa_lengkap || s.alasan_singkat;
       document.getElementById('mTP').innerText = s.tp ? 'Rp ' + s.tp.toLocaleString('id-ID') : '-';
       document.getElementById('mSL').innerText = s.sl ? 'Rp ' + s.sl.toLocaleString('id-ID') : '-';
       document.getElementById('mSup').innerText = s.support ? 'Rp ' + s.support.toLocaleString('id-ID') : '-';
       document.getElementById('mRes').innerText = s.resistance ? 'Rp ' + s.resistance.toLocaleString('id-ID') : '-';
-      document.getElementById('mEma').innerText = s.ema20 ? `${s.ema20.toLocaleString('id-ID')} / ${s.ema50.toLocaleString('id-ID')}` : '-';
-      document.getElementById('mVol').innerText = s.vol_ratio ? `${s.vol_ratio}x rata-rata` : '-';
-      document.getElementById('mChartLink').href = `https://tradingview.com{s.ticker}`;
+      document.getElementById('mEma').innerText = s.ema20 ? s.ema20.toLocaleString('id-ID') + ' / ' + s.ema50.toLocaleString('id-ID') : '-';
+      document.getElementById('mVol').innerText = s.vol_ratio ? s.vol_ratio + 'x rata-rata' : '-';
+      document.getElementById('mChartLink').href = 'https://tradingview.com' + s.ticker;
       document.getElementById('detailModal').style.display = 'flex';
     }
 
@@ -137,7 +137,7 @@
     function renderCards() {
       const query = document.getElementById('searchInput').value.toUpperCase();
       const container = document.getElementById('listContainer');
-      container.innerHTML = '';
+      let html = '';
 
       const filtered = allStocks.filter(item => {
         const matchText = item.ticker.includes(query) || (item.nama && item.nama.toUpperCase().includes(query));
@@ -153,12 +153,13 @@
         const changeClass = s.perubahan_persen >= 0 ? 'up' : 'down';
         const sign = s.perubahan_persen >= 0 ? '+' : '';
         const badgeClass = s.sinyal.replace(' ', '-');
+        const perText = s.per > 0 ? s.per + 'x' : '-';
+        const pbvText = s.pbv > 0 ? s.pbv + 'x' : '-';
 
-        container.innerHTML += `
-          <div class="card" onclick="openDetail('${s.ticker}')">
-            <div class="card-top">
-              <div>
-                <span class="ticker">${s.ticker}</span>
-                <span class="badge ${badgeClass}" style="margin-left:8px;">${s.sinyal}</span>
-                <span class="sub-name">${s.nama || ''}</span>
-              </div>
+        html += '<div class="card" onclick="openDetail(\'' + s.ticker + '\')">' +
+          '<div class="card-top">' +
+            '<div>' +
+              '<span class="ticker">' + s.ticker + '</span>' +
+              '<span class="badge ' + badgeClass + '" style="margin-left:8px;">' + s.sinyal + '</span>' +
+              '<span class="sub-name">' + (s.nama || '') + '</span>' +
+            '</div>' +
