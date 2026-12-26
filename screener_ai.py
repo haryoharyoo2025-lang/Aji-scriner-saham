@@ -27,7 +27,6 @@ EMITEN_CADANGAN = [
     "VICO", "WANG", "WIFI", "WINS"
 ]
 
-
 def ambil_semua_emiten_bei():
     semua_kode = set(EMITEN_CADANGAN)
     sumber_url = [
@@ -43,12 +42,10 @@ def ambil_semua_emiten_bei():
                 if len(kolom) == 4 and kolom.isalpha():
                     semua_kode.add(kolom)
             if len(semua_kode) > 500:
-                print(f"Berhasil memuat {len(semua_kode)} emiten BEI.")
                 break
-        except Exception as e:
-            print(f"Info sumber {url}: {e}")
+        except Exception:
+            pass
     return sorted(list(semua_kode))
-
 
 def buat_analisis_ai(harga, ema20, ema50, rsi, vol_ratio, mos):
     catatan = []
@@ -64,10 +61,10 @@ def buat_analisis_ai(harga, ema20, ema50, rsi, vol_ratio, mos):
         skor -= 10
 
     if rsi < 30:
-        catatan.append("RSI area jenuh jual (oversold), peluang pantulan teknikal.")
+        catatan.append("RSI area jenuh jual (oversold).")
         skor += 10
     elif rsi > 70:
-        catatan.append("RSI area jenuh beli (overbought), rawan profit taking.")
+        catatan.append("RSI area jenuh beli (overbought).")
         skor -= 5
     else:
         catatan.append("Momentum bullish sehat.")
@@ -93,19 +90,15 @@ def buat_analisis_ai(harga, ema20, ema50, rsi, vol_ratio, mos):
     else:
         sinyal = "SELL / AVOID"
 
-    singkat = " ".join(catatan[:2])
-    lengkap = " ".join(catatan)
-    return sinyal, min(max(skor, 10), 99), singkat, lengkap
+    return sinyal, min(max(skor, 10), 99), " ".join(catatan[:2]), " ".join(catatan)
 def proses_semua_saham():
     kode_saham = ambil_semua_emiten_bei()
-    print(f"Memulai pemindaian {len(kode_saham)} emiten BEI...")
     batch_size = 200
     hasil_sementara = []
 
     for i in range(0, len(kode_saham), batch_size):
         batch = kode_saham[i:i + batch_size]
         tickers = [f"{k}.JK" for k in batch]
-        print(f"Mengunduh batch {i+1} - {i+len(batch)}...")
         data_bulk = yf.download(tickers, period="3mo", group_by="ticker", threads=True, progress=False)
 
         for kode in batch:
@@ -130,7 +123,8 @@ def proses_semua_saham():
                     continue
 
                 perubahan = float(((harga - close.iloc[-2]) / close.iloc[-2]) * 100)
-                ema20 = float(close.ewm(span=20, adjust=False).mean().iloc[-1])
+                ema20_series = close.ewm(span=20, adjust=False).mean()
+                ema20 = float(ema20_series.iloc[-1])
                 ema50 = float(close.ewm(span=50, adjust=False).mean().iloc[-1])
 
                 delta = close.diff()
@@ -162,18 +156,17 @@ def proses_semua_saham():
                 _, skor_awal, _, _ = buat_analisis_ai(harga, ema20, ema50, rsi, vol_ratio, 0)
 
                 df_chart = df.tail(30)
-                candlestick = [
-                    {
-                        "x": idx.strftime("%Y-%m-%d"),
-                        "y": [
-                            round(float(row["Open"])),
-                            round(float(row["High"])),
-                            round(float(row["Low"])),
-                            round(float(row["Close"]))
-                        ]
-                    }
-                    for idx, row in df_chart.iterrows()
-                ]
+                ema_chart = ema20_series.tail(30)
+                candles = []
+                for idx_c in range(len(df_chart)):
+                    row = df_chart.iloc[idx_c]
+                    candles.append([
+                        round(float(row["Open"]), 1),
+                        round(float(row["High"]), 1),
+                        round(float(row["Low"]), 1),
+                        round(float(row["Close"]), 1),
+                        round(float(ema_chart.iloc[idx_c]), 1)
+                    ])
 
                 hasil_sementara.append({
                     "kode": kode,
@@ -191,7 +184,7 @@ def proses_semua_saham():
                     "stop_loss": round(stop_loss, 1),
                     "vol_ratio": vol_ratio,
                     "skor_awal": skor_awal,
-                    "candlestick": candlestick
+                    "candles": candles
                 })
             except Exception:
                 continue
@@ -236,7 +229,7 @@ def proses_semua_saham():
         sinyal, skor_ai, singkat, lengkap = buat_analisis_ai(
             item["harga"], item["ema20"], item["ema50"], item["rsi"], item["vol_ratio"], mos
         )
-        chart_data = item["candlestick"] if (idx < 250 or item["is_watchlist"]) else []
+        chart_data = item["candles"] if (idx < 250 or item["is_watchlist"]) else []
 
         hasil_final.append({
             "ticker": kode,
@@ -248,7 +241,7 @@ def proses_semua_saham():
             "ema50": item["ema50"],
             "rsi": item["rsi"],
             "macd": item["macd"],
-            "bollinger": item["bb"],
+            "bb": item["bb"],
             "vol_ratio": item["vol_ratio"],
             "per": per,
             "pbv": pbv,
@@ -266,7 +259,7 @@ def proses_semua_saham():
             "skor_ai": skor_ai,
             "alasan_singkat": singkat,
             "analisa_lengkap": lengkap,
-            "candlestick": chart_data
+            "candles": chart_data
         })
 
     hasil_final.sort(key=lambda x: x["skor_ai"], reverse=True)
@@ -278,9 +271,6 @@ def proses_semua_saham():
 
     with open("data_screener.json", "w", encoding="utf-8") as f:
         json.dump(output, f, ensure_ascii=False, separators=(",", ":"))
-
-    print(f"Selesai! Berhasil memproses {len(hasil_final)} emiten ke data_screener.json")
-
 
 if __name__ == "__main__":
     proses_semua_saham()
