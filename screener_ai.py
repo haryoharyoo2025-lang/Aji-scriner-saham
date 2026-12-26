@@ -91,6 +91,27 @@ def buat_analisis_ai(harga, ema20, ema50, rsi, vol_ratio, mos):
         sinyal = "SELL / AVOID"
 
     return sinyal, min(max(skor, 10), 99), " ".join(catatan[:2]), " ".join(catatan)
+
+def cek_akumulasi_distribusi(close, high, low, vol):
+    rentang = (high - low).replace(0, 1)
+    mf_multiplier = ((close - low) - (high - close)) / rentang
+    mf_volume = mf_multiplier * vol
+    cmf_10 = float(mf_volume.tail(10).sum() / vol.tail(10).sum()) if vol.tail(10).sum() > 0 else 0
+    avg_vol = float(vol.rolling(window=20).mean().iloc[-1])
+    vol_ratio = float(vol.iloc[-1]) / avg_vol if avg_vol > 0 else 1.0
+    hari_ini = float(mf_multiplier.iloc[-1])
+
+    if cmf_10 >= 0.15 and (vol_ratio >= 1.3 or hari_ini > 0.3):
+        return "BIG ACCUMULATION"
+    elif cmf_10 >= 0.05:
+        return "ACCUMULATION"
+    elif cmf_10 <= -0.15 and (vol_ratio >= 1.3 or hari_ini < -0.3):
+        return "BIG DISTRIBUTION"
+    elif cmf_10 <= -0.05:
+        return "DISTRIBUTION"
+    return "NEUTRAL"
+
+
 def proses_semua_saham():
     kode_saham = ambil_semua_emiten_bei()
     batch_size = 200
@@ -154,7 +175,8 @@ def proses_semua_saham():
 
                 vol_ratio = round(float(vol.iloc[-1]) / avg_vol, 2) if avg_vol > 0 else 1.0
                 _, skor_awal, _, _ = buat_analisis_ai(harga, ema20, ema50, rsi, vol_ratio, 0)
-
+                status_bandar = cek_akumulasi_distribusi(close, high, low, vol)
+                
                 df_chart = df.tail(30)
                 ema_chart = ema20_series.tail(30)
                 candles = []
@@ -183,6 +205,8 @@ def proses_semua_saham():
                     "target_tp": round(target_tp, 1),
                     "stop_loss": round(stop_loss, 1),
                     "vol_ratio": vol_ratio,
+                                        "bandar": status_bandar,
+                                        
                     "skor_awal": skor_awal,
                     "candles": candles
                 })
@@ -257,8 +281,10 @@ def proses_semua_saham():
             "sl": item["stop_loss"],
             "sinyal": sinyal,
             "skor_ai": skor_ai,
-            "alasan_singkat": singkat,
-            "analisa_lengkap": lengkap,
+                    "bandar": item["bandar"],
+            "alasan_singkat": f"[{item['bandar']}] {singkat}",
+            "analisa_lengkap": f"Status Dana: {item['bandar']}. {lengkap}",
+            
             "candles": chart_data
         })
 
