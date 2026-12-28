@@ -1,295 +1,401 @@
 import json
 import math
 import time
-import urllib.request
-import datetime
-import yfinance as yf
+import datetime as dt
+import logging
+from concurrent.futures import ThreadPoolExecutor, as_completed
+
+import numpy as np
 import pandas as pd
+import yfinance as yf
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+LOG = logging.getLogger("aji-screener")
 
 EMITEN_CADANGAN = [
-    "AADI", "AALI", "ADMF", "ADMR", "ADRO", "AGII", "AGRO", "AKRA", "ALII",
-    "AMMN", "AMRT", "ANJT", "ANTM", "APIC", "ARCI", "ARTO", "ASGR", "ASII",
-    "ASLI", "ASSA", "AUTO", "AVIA", "AYAM", "BACH", "BANK", "BBCA", "BBHI",
-    "BBKP", "BBNI", "BBRI", "BBRM", "BBSI", "BBTN", "BBYB", "BDMN", "BEEF",
-    "BELI", "BEST", "BFIN", "BIPI", "BJBR", "BJTM", "BKSL", "BLES", "BMRI",
-    "BMSR", "BMTR", "BNBA", "BNBR", "BNII", "BNLI", "BREN", "BRIS", "BRMS",
-    "BRPT", "BSDE", "BSIM", "BSML", "BTEL", "BTPS", "BUDI", "BULL", "BUMI",
-    "BUVA", "BVIC", "BWPT", "BYAN", "CDIA", "CINT", "CITA", "CLEO", "CMRY",
-    "CTBN", "CTRA", "CUAN", "DATA", "DCII", "DEWA", "DGNS", "DKFT", "DMAS",
-    "DOID", "DOOH", "DRMA", "DSFI", "DSNG", "DSSA", "DVLA", "DYAN", "ELSA",
-    "EMMI", "EMTK", "ENRG", "ERAA", "ESSA", "EXCL", "FISH", "FORE", "FORU",
-    "FPNI", "FUTR", "GDST", "GEMS", "GOTO", "HEAL", "HOKI", "HRTA", "HRUM",
-    "ICBP", "INCO", "INDF", "INDY", "INKP", "ISAT", "ITMG", "JPFA", "KBLI",
-    "KLBF", "MAPI", "MBMA", "MDKA", "MEDC", "MIKA", "MINA", "MTEL", "MYOR",
-    "NCKL", "NRCA", "PGAS", "POWR", "PTBA", "PWON", "RAJA", "RATU", "SCMA",
-    "SIDO", "SILO", "SMDR", "SMGR", "SMRA", "SRTG", "SSIA", "TINS", "TKIM",
-    "TLKM", "TOBA", "TOWR", "TPIA", "TRGU", "TSPC", "ULTJ", "UNTR", "UNVR",
-    "VICO", "WANG", "WIFI", "WINS"
+    "AADI","AALI","ADMF","ADMR","ADRO","AGII","AGRO","AKRA","ALII","AMMN","AMRT","ANJT","ANTM","APIC","ARCI","ARTO","ASGR","ASII","ASLI","ASSA","AUTO","AVIA","AYAM","BACH","BANK","BBCA","BBHI","BBKP","BBNI","BBRI","BBRM","BBSI","BBTN","BBYB","BDMN","BEEF","BELI","BEST","BFIN","BIPI","BJBR","BJTM","BKSL","BLES","BMRI","BMSR","BMTR","BNBA","BNBR","BNII","BNLI","BREN","BRIS","BRMS","BRPT","BSDE","BSIM","BSML","BTEL","BTPS","BUDI","BULL","BUMI","BUVA","BVIC","BWPT","BYAN","CDIA","CINT","CITA","CLEO","CMRY","CTBN","CTRA","CUAN","DATA","DCII","DEWA","DGNS","DKFT","DMAS","DOID","DOOH","DRMA","DSFI","DSNG","DSSA","DVLA","DYAN","ELSA","EMMI","EMTK","ENRG","ERAA","ESSA","EXCL","FISH","FORE","FORU","FPNI","FUTR","GDST","GEMS","GOTO","HEAL","HOKI","HRTA","HRUM","ICBP","INCO","INDF","INDY","INKP","ISAT","ITMG","JPFA","KBLI","KLBF","MAPI","MBMA","MDKA","MEDC","MIKA","MINA","MTEL","MYOR","NCKL","NRCA","PGAS","POWR","PTBA","PWON","RAJA","RATU","SCMA","SIDO","SILO","SMDR","SMGR","SMRA","SRTG","SSIA","TINS","TKIM","TLKM","TOBA","TOWR","TPIA","TRGU","TSPC","ULTJ","UNTR","UNVR","VICO","WANG","WIFI","WINS"
 ]
+PERIOD = "1y"
+MAX_FUNDAMENTALS = 350
+BATCH_SIZE = 80
 
 
-def ambil_semua_emiten_bei():
-    semua_kode = set(EMITEN_CADANGAN)
+def safe_num(value, default=0.0):
     try:
-        with open("daftar_emiten.txt", "r", encoding="utf-8") as f:
-            for kata in f.read().replace(",", " ").split():
-                kode = kata.strip().upper()
-                if len(kode) == 4 and kode.isalpha():
-                    semua_kode.add(kode)
-    except Exception as e:
-        print(f"Info baca daftar_emiten.txt: {e}")
-    return sorted(list(semua_kode))
-    
-def buat_analisis_ai(harga, ema20, ema50, rsi, vol_ratio, mos):
-    catatan = []
-    skor = 50
-    if harga > ema20 and ema20 > ema50:
-        catatan.append("Uptrend kuat di atas EMA20 & EMA50.")
-        skor += 15
-    elif harga > ema20:
-        catatan.append("Rebound jangka pendek di atas EMA20.")
-        skor += 10
+        if value is None or pd.isna(value):
+            return default
+        value = float(value)
+        return value if math.isfinite(value) else default
+    except (TypeError, ValueError):
+        return default
+
+
+def load_symbols():
+    symbols = set(EMITEN_CADANGAN)
+    try:
+        with open("daftar_emiten.txt", encoding="utf-8") as f:
+            for token in f.read().replace(",", " ").split():
+                code = token.strip().upper()
+                if len(code) == 4 and code.isalpha():
+                    symbols.add(code)
+    except OSError as exc:
+        LOG.warning("Daftar emiten tidak terbaca: %s", exc)
+    return sorted(symbols)
+
+
+def rsi_series(close, period=14):
+    delta = close.diff()
+    gain = delta.clip(lower=0).ewm(alpha=1 / period, adjust=False, min_periods=period).mean()
+    loss = (-delta.clip(upper=0)).ewm(alpha=1 / period, adjust=False, min_periods=period).mean()
+    rs = gain / loss.replace(0, np.nan)
+    result = 100 - (100 / (1 + rs))
+    result = result.mask((loss == 0) & (gain > 0), 100)
+    result = result.mask((gain == 0) & (loss > 0), 0)
+    return result.fillna(50)
+
+
+def calc_adx(high, low, close, period=14):
+    up = high.diff()
+    down = -low.diff()
+    plus_dm = up.where((up > down) & (up > 0), 0.0)
+    minus_dm = down.where((down > up) & (down > 0), 0.0)
+    tr = pd.concat([(high - low), (high - close.shift()).abs(), (low - close.shift()).abs()], axis=1).max(axis=1)
+    atr = tr.ewm(alpha=1 / period, adjust=False, min_periods=period).mean()
+    plus_di = 100 * plus_dm.ewm(alpha=1 / period, adjust=False, min_periods=period).mean() / atr.replace(0, np.nan)
+    minus_di = 100 * minus_dm.ewm(alpha=1 / period, adjust=False, min_periods=period).mean() / atr.replace(0, np.nan)
+    dx = 100 * (plus_di - minus_di).abs() / (plus_di + minus_di).replace(0, np.nan)
+    adx = dx.ewm(alpha=1 / period, adjust=False, min_periods=period).mean()
+    return adx.fillna(0), plus_di.fillna(0), minus_di.fillna(0), atr.fillna(0)
+
+
+def money_flow(close, high, low, volume, window=20):
+    spread = (high - low).replace(0, np.nan)
+    multiplier = (((close - low) - (high - close)) / spread).fillna(0)
+    mfv = multiplier * volume
+    denominator = volume.rolling(window).sum().replace(0, np.nan)
+    cmf = mfv.rolling(window).sum() / denominator
+    return cmf.fillna(0), multiplier
+
+
+def technical_analysis(df, benchmark_return=0.0):
+    close, high, low, volume = df["Close"], df["High"], df["Low"], df["Volume"].fillna(0)
+    price = safe_num(close.iloc[-1])
+    ema20s = close.ewm(span=20, adjust=False).mean()
+    ema50s = close.ewm(span=50, adjust=False).mean()
+    ema200s = close.ewm(span=200, adjust=False).mean()
+    sma20 = close.rolling(20).mean()
+    std20 = close.rolling(20).std()
+    rsi = safe_num(rsi_series(close).iloc[-1], 50)
+    macd_line = close.ewm(span=12, adjust=False).mean() - close.ewm(span=26, adjust=False).mean()
+    macd_signal = macd_line.ewm(span=9, adjust=False).mean()
+    macd_hist = safe_num((macd_line - macd_signal).iloc[-1])
+    adx_s, plus_di_s, minus_di_s, atr_s = calc_adx(high, low, close)
+    adx, plus_di, minus_di = safe_num(adx_s.iloc[-1]), safe_num(plus_di_s.iloc[-1]), safe_num(minus_di_s.iloc[-1])
+    cmf_s, _ = money_flow(close, high, low, volume)
+    cmf = safe_num(cmf_s.iloc[-1])
+    avg_vol = safe_num(volume.tail(20).mean())
+    vol_ratio = safe_num(volume.iloc[-1] / avg_vol) if avg_vol > 0 else 0
+    obv = (np.sign(close.diff()).fillna(0) * volume).cumsum()
+    obv_up = len(obv) > 5 and safe_num(obv.iloc[-1]) > safe_num(obv.iloc[-6])
+    atr = safe_num(atr_s.iloc[-1])
+    atr_pct = (atr / price * 100) if price else 0
+    returns = close.pct_change().dropna()
+    volatility = safe_num(returns.tail(60).std() * math.sqrt(252) * 100)
+    change_1d = (price / safe_num(close.iloc[-2]) - 1) * 100 if len(close) > 1 and safe_num(close.iloc[-2]) else 0
+    change_1m = (price / safe_num(close.iloc[-22]) - 1) * 100 if len(close) > 22 and safe_num(close.iloc[-22]) else 0
+    change_3m = (price / safe_num(close.iloc[-64]) - 1) * 100 if len(close) > 64 and safe_num(close.iloc[-64]) else 0
+    rs_1m = change_1m - benchmark_return
+
+    upper = safe_num((sma20 + 2 * std20).iloc[-1])
+    lower = safe_num((sma20 - 2 * std20).iloc[-1])
+    support = safe_num(low.tail(20).min())
+    resistance = safe_num(high.tail(20).max())
+    stoch_low = low.rolling(14).min()
+    stoch_high = high.rolling(14).max()
+    stoch = safe_num(((close - stoch_low) / (stoch_high - stoch_low).replace(0, np.nan) * 100).iloc[-1], 50)
+
+    score = 50
+    notes = []
+    if price > safe_num(ema20s.iloc[-1]) > safe_num(ema50s.iloc[-1]):
+        score += 13; notes.append("Tren naik: harga di atas EMA20 dan EMA50")
+    elif price > safe_num(ema20s.iloc[-1]):
+        score += 6; notes.append("Harga berada di atas EMA20")
     else:
-        catatan.append("Tekanan jual masih mendominasi di bawah EMA20.")
-        skor -= 10
-
-    if rsi < 30:
-        catatan.append("RSI area jenuh jual (oversold).")
-        skor += 10
-    elif rsi > 70:
-        catatan.append("RSI area jenuh beli (overbought).")
-        skor -= 5
+        score -= 9; notes.append("Harga di bawah EMA20")
+    if len(close) >= 200 and price > safe_num(ema200s.iloc[-1]):
+        score += 6; notes.append("Harga di atas EMA200")
+    if macd_hist > 0:
+        score += 8; notes.append("MACD bullish")
     else:
-        catatan.append("Momentum bullish sehat.")
-        skor += 5
+        score -= 4; notes.append("MACD bearish")
+    if 50 <= rsi <= 68:
+        score += 7
+    elif rsi < 30:
+        score += 3; notes.append("RSI oversold: potensi pantulan, perlu konfirmasi")
+    elif rsi > 75:
+        score -= 7; notes.append("RSI sangat tinggi")
+    if adx >= 25:
+        score += 6 if plus_di > minus_di else -6
+        notes.append("ADX menunjukkan tren kuat")
+    if cmf > 0.08:
+        score += 6; notes.append("CMF positif: tekanan akumulasi")
+    elif cmf < -0.08:
+        score -= 6; notes.append("CMF negatif: tekanan distribusi")
+    if vol_ratio >= 1.5 and change_1d > 0:
+        score += 5; notes.append("Volume menguat saat harga naik")
+    score = int(max(0, min(100, round(score))))
 
-    if vol_ratio >= 1.5:
-        catatan.append(f"Lonjakan volume {vol_ratio}x rata-rata.")
-        skor += 15
-
-    if mos > 15:
-        catatan.append(f"Valuasi murah (Undervalued, MoS {mos}%).")
-        skor += 15
-    elif mos < -15:
-        catatan.append("Valuasi tergolong premium (Overvalued).")
-        skor -= 10
-
-    if skor >= 75:
-        sinyal = "STRONG BUY"
-    elif skor >= 60:
-        sinyal = "BUY"
-    elif skor >= 45:
-        sinyal = "HOLD / NEUTRAL"
-    else:
-        sinyal = "SELL / AVOID"
-
-    return sinyal, min(max(skor, 10), 99), " ".join(catatan[:2]), " ".join(catatan)
-
-def cek_akumulasi_distribusi(close, high, low, vol):
-    rentang = (high - low).replace(0, 1)
-    mf_multiplier = ((close - low) - (high - close)) / rentang
-    mf_volume = mf_multiplier * vol
-    cmf_10 = float(mf_volume.tail(10).sum() / vol.tail(10).sum()) if vol.tail(10).sum() > 0 else 0
-    avg_vol = float(vol.rolling(window=20).mean().iloc[-1])
-    vol_ratio = float(vol.iloc[-1]) / avg_vol if avg_vol > 0 else 1.0
-    hari_ini = float(mf_multiplier.iloc[-1])
-
-    if cmf_10 >= 0.15 and (vol_ratio >= 1.3 or hari_ini > 0.3):
-        return "BIG ACCUMULATION"
-    elif cmf_10 >= 0.05:
-        return "ACCUMULATION"
-    elif cmf_10 <= -0.15 and (vol_ratio >= 1.3 or hari_ini < -0.3):
-        return "BIG DISTRIBUTION"
-    elif cmf_10 <= -0.05:
-        return "DISTRIBUTION"
-    return "NEUTRAL"
-
-
-def proses_semua_saham():
-    kode_saham = ambil_semua_emiten_bei()
-    batch_size = 200
-    hasil_sementara = []
-
-    for i in range(0, len(kode_saham), batch_size):
-        batch = kode_saham[i:i + batch_size]
-        tickers = [f"{k}.JK" for k in batch]
-        data_bulk = yf.download(tickers, period="3mo", group_by="ticker", threads=True, progress=False)
-
-        for kode in batch:
-            ticker = f"{kode}.JK"
-            try:
-                if ticker not in data_bulk.columns.get_level_values(0):
-                    continue
-                df = data_bulk[ticker].dropna(subset=["Close"])
-                if len(df) < 26:
-                    continue
-
-                close = df["Close"]
-                high = df["High"]
-                low = df["Low"]
-                vol = df["Volume"]
-
-                harga = float(close.iloc[-1])
-                avg_vol = float(vol.rolling(window=20).mean().iloc[-1])
-                is_watchlist = kode in EMITEN_CADANGAN
-
-                if not is_watchlist and (harga <= 50 and avg_vol < 10000):
-                    continue
-
-                perubahan = float(((harga - close.iloc[-2]) / close.iloc[-2]) * 100)
-                ema20_series = close.ewm(span=20, adjust=False).mean()
-                ema20 = float(ema20_series.iloc[-1])
-                ema50 = float(close.ewm(span=50, adjust=False).mean().iloc[-1])
-
-                delta = close.diff()
-                gain = (delta.where(delta > 0, 0)).rolling(window=14).mean()
-                loss = (-delta.where(delta < 0, 0)).rolling(window=14).mean()
-                rs = gain / loss
-                rsi_val = (100 - (100 / (1 + rs))).iloc[-1]
-                rsi = float(rsi_val) if pd.notna(rsi_val) else 50.0
-
-                ema12 = close.ewm(span=12, adjust=False).mean()
-                ema26 = close.ewm(span=26, adjust=False).mean()
-                macd_line = ema12 - ema26
-                signal_line = macd_line.ewm(span=9, adjust=False).mean()
-                macd_status = "Bullish" if macd_line.iloc[-1] > signal_line.iloc[-1] else "Bearish"
-
-                sma20 = close.rolling(window=20).mean()
-                std20 = close.rolling(window=20).std()
-                bb_upper = float((sma20 + (2 * std20)).iloc[-1])
-                bb_lower = float((sma20 - (2 * std20)).iloc[-1])
-                bb_text = f"{round(bb_lower)} - {round(bb_upper)}"
-
-                support_20 = float(low.tail(20).min())
-                resistance_20 = float(high.tail(20).max())
-                atr = float((high - low).tail(14).mean())
-                target_tp = round(harga + (2 * atr))
-                stop_loss = round(max(support_20 * 0.98, harga - (1.5 * atr)))
-
-                vol_ratio = round(float(vol.iloc[-1]) / avg_vol, 2) if avg_vol > 0 else 1.0
-                _, skor_awal, _, _ = buat_analisis_ai(harga, ema20, ema50, rsi, vol_ratio, 0)
-                status_bandar = cek_akumulasi_distribusi(close, high, low, vol)
-                
-                df_chart = df.tail(30)
-                ema_chart = ema20_series.tail(30)
-                candles = []
-                for idx_c in range(len(df_chart)):
-                    row = df_chart.iloc[idx_c]
-                    candles.append([
-                        round(float(row["Open"]), 1),
-                        round(float(row["High"]), 1),
-                        round(float(row["Low"]), 1),
-                        round(float(row["Close"]), 1),
-                        round(float(ema_chart.iloc[idx_c]), 1)
-                    ])
-
-                hasil_sementara.append({
-                    "kode": kode,
-                    "is_watchlist": is_watchlist,
-                    "harga": round(harga, 1),
-                    "perubahan": round(perubahan, 2),
-                    "ema20": round(ema20, 1),
-                    "ema50": round(ema50, 1),
-                    "rsi": round(rsi, 1),
-                    "macd": macd_status,
-                    "bb": bb_text,
-                    "support": round(support_20, 1),
-                    "resistance": round(resistance_20, 1),
-                    "target_tp": round(target_tp, 1),
-                    "stop_loss": round(stop_loss, 1),
-                    "vol_ratio": vol_ratio,
-                                        "bandar": status_bandar,
-                                        
-                    "skor_awal": skor_awal,
-                    "candles": candles
-                })
-            except Exception:
-                continue
-
-    hasil_sementara.sort(key=lambda x: (x["is_watchlist"], x["skor_awal"]), reverse=True)
-    hasil_final = []
-
-    for idx, item in enumerate(hasil_sementara):
-        kode = item["kode"]
-        nama_perusahaan = kode
-        sektor = "BEI"
-        per, pbv, eps, bvps, roe, harga_wajar, mos = 0, 0, 0, 0, 0, 0, 0
-        status_valuasi = "N/A"
-
-        if idx < 250 or item["is_watchlist"]:
-            try:
-                info = yf.Ticker(f"{kode}.JK").info
-                nama_perusahaan = info.get("shortName", kode)
-                sektor = info.get("sector", "BEI")
-                per_raw = info.get("trailingPE", 0)
-                pbv_raw = info.get("priceToBook", 0)
-                per = round(per_raw, 2) if isinstance(per_raw, (int, float)) and per_raw > 0 else 0
-                pbv = round(pbv_raw, 2) if isinstance(pbv_raw, (int, float)) and pbv_raw > 0 else 0
-
-                eps_raw = info.get("trailingEps") or 0
-                bvps_raw = info.get("bookValue") or 0
-                roe_raw = info.get("returnOnEquity") or 0
-                eps = round(eps_raw, 2) if isinstance(eps_raw, (int, float)) else 0
-                bvps = round(bvps_raw, 2) if isinstance(bvps_raw, (int, float)) else 0
-                roe = round(roe_raw * 100, 2) if isinstance(roe_raw, (int, float)) else 0
-
-                if eps > 0 and bvps > 0:
-                    harga_wajar = round(math.sqrt(22.5 * eps * bvps))
-                    mos = round(((harga_wajar - item["harga"]) / harga_wajar) * 100, 1)
-                    status_valuasi = f"Undervalued ({mos}%)" if mos > 0 else f"Overvalued ({mos}%)"
-                else:
-                    status_valuasi = "N/A (EPS/BVPS Negatif)"
-                time.sleep(0.15)
-            except Exception:
-                pass
-
-        sinyal, skor_ai, singkat, lengkap = buat_analisis_ai(
-            item["harga"], item["ema20"], item["ema50"], item["rsi"], item["vol_ratio"], mos
-        )
-        chart_data = item["candles"] if (idx < 250 or item["is_watchlist"]) else []
-
-        hasil_final.append({
-            "ticker": kode,
-            "nama": nama_perusahaan,
-            "sektor": sektor,
-            "harga": item["harga"],
-            "perubahan_persen": item["perubahan"],
-            "ema20": item["ema20"],
-            "ema50": item["ema50"],
-            "rsi": item["rsi"],
-            "macd": item["macd"],
-            "bb": item["bb"],
-            "vol_ratio": item["vol_ratio"],
-            "per": per,
-            "pbv": pbv,
-            "eps": eps,
-            "bvps": bvps,
-            "roe": roe,
-            "harga_wajar": harga_wajar,
-            "mos": mos,
-            "status_valuasi": status_valuasi,
-            "support": item["support"],
-            "resistance": item["resistance"],
-            "tp": item["target_tp"],
-            "sl": item["stop_loss"],
-            "sinyal": sinyal,
-            "skor_ai": skor_ai,
-                    "bandar": item["bandar"],
-            "alasan_singkat": f"[{item['bandar']}] {singkat}",
-            "analisa_lengkap": f"Status Dana: {item['bandar']}. {lengkap}",
-            
-            "candles": chart_data
-        })
-
-    hasil_final.sort(key=lambda x: x["skor_ai"], reverse=True)
-    output = {
-        "last_updated": datetime.datetime.now().strftime("%d %b %Y, %H:%M WIB"),
-        "total_emiten": len(hasil_final),
-        "data": hasil_final
+    tp = price + 2 * atr if atr else resistance
+    sl = max(support * 0.98, price - 1.5 * atr) if atr else support * 0.98
+    rr = (tp - price) / (price - sl) if price > sl and tp > price else 0
+    candles = []
+    for _, row in df.tail(90).iterrows():
+        candles.append([round(safe_num(row["Open"]), 2), round(safe_num(row["High"]), 2),
+                        round(safe_num(row["Low"]), 2), round(safe_num(row["Close"]), 2),
+                        round(safe_num(ema20s.loc[row.name]), 2)])
+    return {
+        "harga": round(price, 2), "perubahan_persen": round(change_1d, 2),
+        "return_1m": round(change_1m, 2), "return_3m": round(change_3m, 2),
+        "relative_strength_1m": round(rs_1m, 2),
+        "ema20": round(safe_num(ema20s.iloc[-1]), 2), "ema50": round(safe_num(ema50s.iloc[-1]), 2),
+        "ema200": round(safe_num(ema200s.iloc[-1]), 2),
+        "rsi": round(rsi, 1), "macd": "Bullish" if macd_hist > 0 else "Bearish",
+        "macd_hist": round(macd_hist, 4), "bb_upper": round(upper, 2), "bb_lower": round(lower, 2),
+        "bb": f"{lower:,.0f} - {upper:,.0f}", "adx": round(adx, 1),
+        "plus_di": round(plus_di, 1), "minus_di": round(minus_di, 1), "stochastic": round(stoch, 1),
+        "cmf": round(cmf, 3), "obv_trend": "Naik" if obv_up else "Turun",
+        "vol_ratio": round(vol_ratio, 2), "atr": round(atr, 2), "atr_pct": round(atr_pct, 2),
+        "volatilitas_tahunan": round(volatility, 2),
+        "support": round(support, 2), "resistance": round(resistance, 2),
+        "tp": round(tp, 2), "sl": round(sl, 2), "risk_reward": round(rr, 2),
+        "skor_teknikal": score, "catatan_teknikal": notes[:6], "candles": candles
     }
 
+
+def fetch_fundamentals(code):
+    try:
+        info = yf.Ticker(f"{code}.JK").get_info()
+        if not info:
+            return {}
+        def pct(key):
+            return round(safe_num(info.get(key)) * 100, 2)
+        eps = safe_num(info.get("trailingEps"))
+        bvps = safe_num(info.get("bookValue"))
+        roe = pct("returnOnEquity")
+        roa = pct("returnOnAssets")
+        pe = safe_num(info.get("trailingPE"))
+        forward_pe = safe_num(info.get("forwardPE"))
+        pbv = safe_num(info.get("priceToBook"))
+        debt_equity = safe_num(info.get("debtToEquity"))
+        current_ratio = safe_num(info.get("currentRatio"))
+        margin = pct("profitMargins")
+        operating_margin = pct("operatingMargins")
+        revenue_growth = pct("revenueGrowth")
+        earnings_growth = pct("earningsGrowth")
+        dividend_yield = pct("dividendYield")
+        market_cap = safe_num(info.get("marketCap"))
+        graham = math.sqrt(22.5 * eps * bvps) if eps > 0 and bvps > 0 else 0
+        pe_fair = eps * 15 if eps > 0 else 0
+        pbv_multiple = 1.5 if roe < 10 else (2.0 if roe < 15 else 2.5)
+        pbv_fair = bvps * pbv_multiple if bvps > 0 else 0
+        candidates = [v for v in (graham, pe_fair, pbv_fair) if v > 0 and math.isfinite(v)]
+        fair = float(np.median(candidates)) if candidates else 0
+        return {
+            "nama": info.get("shortName") or info.get("longName") or code,
+            "sektor": info.get("sector") or info.get("industry") or "Tidak tersedia",
+            "market_cap": int(market_cap) if market_cap else 0,
+            "per": round(pe, 2), "forward_per": round(forward_pe, 2), "pbv": round(pbv, 2),
+            "eps": round(eps, 2), "bvps": round(bvps, 2), "roe": roe, "roa": roa,
+            "debt_to_equity": round(debt_equity, 2), "current_ratio": round(current_ratio, 2),
+            "profit_margin": margin, "operating_margin": operating_margin,
+            "revenue_growth": revenue_growth, "earnings_growth": earnings_growth,
+            "dividend_yield": dividend_yield,
+            "graham_value": round(graham, 2), "pe_value": round(pe_fair, 2),
+            "pbv_value": round(pbv_fair, 2), "harga_wajar": round(fair, 2),
+            "metode_harga_wajar": "Median Graham, PER 15x, PBV berbasis ROE" if candidates else "Data tidak cukup"
+        }
+    except Exception as exc:
+        LOG.debug("Fundamental %s gagal: %s", code, exc)
+        return {}
+
+
+def fundamental_score(f):
+    score = 50
+    notes = []
+    roe, roa = f.get("roe", 0), f.get("roa", 0)
+    margin, growth = f.get("profit_margin", 0), f.get("earnings_growth", 0)
+    debt, cr = f.get("debt_to_equity", 0), f.get("current_ratio", 0)
+    if roe >= 15: score += 12; notes.append("ROE kuat")
+    elif roe > 8: score += 5
+    elif roe and roe < 0: score -= 12; notes.append("ROE negatif")
+    if roa >= 5: score += 5
+    if margin >= 10: score += 7; notes.append("Margin laba sehat")
+    elif margin < 0: score -= 8; notes.append("Margin laba negatif")
+    if growth >= 15: score += 8; notes.append("Pertumbuhan laba tinggi")
+    elif growth < -10: score -= 8; notes.append("Laba terkontraksi")
+    if debt > 150: score -= 10; notes.append("Utang relatif tinggi")
+    elif 0 < debt < 60: score += 5
+    if cr >= 1.5: score += 5
+    elif 0 < cr < 1: score -= 5; notes.append("Likuiditas perlu dicermati")
+    return int(max(0, min(100, score))), notes
+
+
+def valuation_score(price, fair):
+    if price <= 0 or fair <= 0:
+        return 45, 0, "Data valuasi tidak cukup"
+    mos = (fair - price) / fair * 100
+    if mos >= 35: score, label = 90, "Diskon besar terhadap estimasi nilai wajar"
+    elif mos >= 20: score, label = 80, "Diskon terhadap estimasi nilai wajar"
+    elif mos >= 10: score, label = 68, "Sedikit di bawah estimasi nilai wajar"
+    elif mos >= -10: score, label = 55, "Dekat estimasi nilai wajar"
+    elif mos >= -25: score, label = 35, "Premium terhadap estimasi nilai wajar"
+    else: score, label = 20, "Premium tinggi terhadap estimasi nilai wajar"
+    return score, round(mos, 1), label
+
+
+def risk_score(t, f):
+    risk = 0
+    flags = []
+    if t.get("volatilitas_tahunan", 0) > 65: risk += 25; flags.append("Volatilitas tinggi")
+    elif t.get("volatilitas_tahunan", 0) > 40: risk += 12
+    if t.get("atr_pct", 0) > 7: risk += 20; flags.append("ATR tinggi terhadap harga")
+    if f.get("debt_to_equity", 0) > 200: risk += 20; flags.append("Rasio utang tinggi")
+    if f.get("current_ratio", 0) and f["current_ratio"] < 1: risk += 12; flags.append("Current ratio di bawah 1")
+    if f.get("profit_margin", 0) < 0: risk += 12; flags.append("Margin laba negatif")
+    if t.get("risk_reward", 0) < 1.2: risk += 10; flags.append("Risk/reward kurang menarik")
+    return min(100, risk), flags
+
+
+def classify(total, risk):
+    adjusted = total - max(0, risk - 35) * 0.25
+    if adjusted >= 78 and risk < 55: return "STRONG BUY", round(adjusted)
+    if adjusted >= 65 and risk < 70: return "BUY", round(adjusted)
+    if adjusted >= 48: return "HOLD / WATCH", round(adjusted)
+    return "AVOID", round(adjusted)
+
+
+def get_download_frame(data, ticker):
+    if data is None or data.empty:
+        return pd.DataFrame()
+    try:
+        if isinstance(data.columns, pd.MultiIndex):
+            if ticker in data.columns.get_level_values(0):
+                frame = data[ticker].copy()
+            elif ticker in data.columns.get_level_values(-1):
+                frame = data.xs(ticker, axis=1, level=-1).copy()
+            else:
+                return pd.DataFrame()
+        else:
+            frame = data.copy()
+        required = ["Open", "High", "Low", "Close", "Volume"]
+        if not all(col in frame.columns for col in required):
+            return pd.DataFrame()
+        frame = frame[required].dropna(subset=["Close"])
+        return frame[~frame.index.duplicated(keep="last")].sort_index()
+    except Exception:
+        return pd.DataFrame()
+
+
+def process_all():
+    symbols = load_symbols()
+    LOG.info("Mulai screener %s emiten", len(symbols))
+    try:
+        benchmark = yf.download("^JKSE", period=PERIOD, interval="1d", auto_adjust=True, progress=False)
+        if isinstance(benchmark.columns, pd.MultiIndex):
+            benchmark = benchmark.xs("^JKSE", axis=1, level=0)
+        bench_close = benchmark["Close"].dropna()
+        benchmark_return = (safe_num(bench_close.iloc[-1]) / safe_num(bench_close.iloc[-22]) - 1) * 100 if len(bench_close) > 22 else 0
+    except Exception as exc:
+        LOG.warning("Benchmark IHSG tidak tersedia: %s", exc)
+        benchmark_return = 0
+
+    technical_rows = []
+    for start in range(0, len(symbols), BATCH_SIZE):
+        batch = symbols[start:start + BATCH_SIZE]
+        try:
+            bulk = yf.download([f"{s}.JK" for s in batch], period=PERIOD, interval="1d",
+                               group_by="ticker", auto_adjust=True, threads=True, progress=False)
+        except Exception as exc:
+            LOG.warning("Batch gagal: %s", exc)
+            continue
+        for code in batch:
+            frame = get_download_frame(bulk, f"{code}.JK")
+            if len(frame) < 60:
+                continue
+            try:
+                t = technical_analysis(frame, benchmark_return)
+                if t["harga"] <= 0:
+                    continue
+                is_watch = code in EMITEN_CADANGAN
+                if not is_watch and t["harga"] <= 50 and safe_num(frame["Volume"].tail(20).mean()) < 10000:
+                    continue
+                technical_rows.append({"ticker": code, "is_watchlist": is_watch, **t})
+            except Exception as exc:
+                LOG.debug("Teknikal %s gagal: %s", code, exc)
+
+    technical_rows.sort(key=lambda x: (x["is_watchlist"], x["skor_teknikal"]), reverse=True)
+    selected = technical_rows[:MAX_FUNDAMENTALS]
+    selected_codes = {x["ticker"] for x in selected}
+    selected.extend(x for x in technical_rows[MAX_FUNDAMENTALS:] if x["is_watchlist"] and x["ticker"] not in selected_codes)
+
+    fundamentals = {}
+    with ThreadPoolExecutor(max_workers=5) as pool:
+        futures = {pool.submit(fetch_fundamentals, row["ticker"]): row["ticker"] for row in selected}
+        for future in as_completed(futures):
+            code = futures[future]
+            fundamentals[code] = future.result()
+            time.sleep(0.03)
+
+    results = []
+    for row in selected:
+        code = row["ticker"]
+        f = fundamentals.get(code, {})
+        fscore, fnotes = fundamental_score(f)
+        vscore, mos, vlabel = valuation_score(row["harga"], f.get("harga_wajar", 0))
+        rscore, risk_flags = risk_score(row, f)
+        tscore = row["skor_teknikal"]
+        total = round(tscore * 0.35 + fscore * 0.30 + vscore * 0.25 + (100 - rscore) * 0.10)
+        signal, final_score = classify(total, rscore)
+        fair = f.get("harga_wajar", 0)
+        results.append({
+            **row,
+            "nama": f.get("nama", code), "sektor": f.get("sektor", "Tidak tersedia"),
+            "market_cap": f.get("market_cap", 0), "per": f.get("per", 0),
+            "forward_per": f.get("forward_per", 0), "pbv": f.get("pbv", 0),
+            "eps": f.get("eps", 0), "bvps": f.get("bvps", 0), "roe": f.get("roe", 0),
+            "roa": f.get("roa", 0), "debt_to_equity": f.get("debt_to_equity", 0),
+            "current_ratio": f.get("current_ratio", 0), "profit_margin": f.get("profit_margin", 0),
+            "operating_margin": f.get("operating_margin", 0), "revenue_growth": f.get("revenue_growth", 0),
+            "earnings_growth": f.get("earnings_growth", 0), "dividend_yield": f.get("dividend_yield", 0),
+            "graham_value": f.get("graham_value", 0), "pe_value": f.get("pe_value", 0),
+            "pbv_value": f.get("pbv_value", 0), "harga_wajar": fair,
+            "metode_harga_wajar": f.get("metode_harga_wajar", "Data tidak cukup"),
+            "mos": mos, "status_valuasi": vlabel, "skor_fundamental": fscore,
+            "skor_valuasi": vscore, "skor_risiko": rscore, "skor_ai": final_score,
+            "sinyal": signal, "risk_flags": risk_flags,
+            "catatan_fundamental": fnotes, "catatan_valuasi": vlabel,
+            "alasan_singkat": " | ".join((row["catatan_teknikal"][:2] + fnotes[:2] + risk_flags[:1])) or "Data indikator terbatas",
+            "analisa_lengkap": "Teknikal: " + "; ".join(row["catatan_teknikal"]) +
+                ". Fundamental: " + ("; ".join(fnotes) if fnotes else "Data fundamental terbatas") +
+                ". Valuasi: " + vlabel + ". Risiko: " + ("; ".join(risk_flags) if risk_flags else "Tidak ada flag risiko utama yang terdeteksi") + ".",
+        })
+
+    results.sort(key=lambda x: (x["skor_ai"], x["skor_teknikal"]), reverse=True)
+    now = dt.datetime.now(dt.timezone.utc).astimezone(dt.timezone(dt.timedelta(hours=7)))
+    output = {
+        "schema_version": 2,
+        "last_updated": now.strftime("%d %b %Y, %H:%M WIB"),
+        "generated_at": now.isoformat(),
+        "benchmark": "IHSG",
+        "benchmark_return_1m": round(benchmark_return, 2),
+        "total_emiten": len(results),
+        "data": results,
+        "disclaimer": "Skor berbasis aturan dan data pihak ketiga, bukan prediksi atau rekomendasi investasi. Periksa laporan keuangan dan keterbukaan informasi terbaru."
+    }
     with open("data_screener.json", "w", encoding="utf-8") as f:
-        json.dump(output, f, ensure_ascii=False, separators=(",", ":"))
+        json.dump(output, f, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+    LOG.info("Selesai: %s emiten tersimpan", len(results))
+
 
 if __name__ == "__main__":
-    proses_semua_saham()
+    process_all()
