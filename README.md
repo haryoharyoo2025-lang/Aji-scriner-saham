@@ -84,3 +84,6 @@ Aplikasi ini tidak memerlukan API key atau credential pribadi untuk menjalankan 
 ## Disclaimer
 
 Informasi hanya untuk edukasi dan alat bantu riset. Bukan rekomendasi beli/jual, bukan nasihat investasi, dan tidak menjamin hasil investasi.
+
+
+<!-- Screener workflow trigger: repaired Python syntax and bounded flow scores. -->
