@@ -15,7 +15,9 @@ Dashboard riset saham Indonesia berbasis multi-factor scoring. Sistem menggabung
 - OBV trend sederhana
 - ATR, ATR%, volatilitas tahunan
 - Return 1 hari, 1 bulan, 3 bulan dan relative strength 1 bulan terhadap IHSG
-- Support/resistance 20 sesi, target dan stop indikatif berbasis ATR
+- Support/resistance 20 dan 60 sesi, target TP1/TP2, stop-loss berbasis ATR dan swing support, serta risk/reward
+- Deteksi indikasi akumulasi/distribusi memakai CMF, OBV, Accumulation/Distribution Line, perubahan aliran volume, dan konfirmasi harga
+- Skor aliran dana dan label AKUMULASI / DISTRIBUSI / NETRAL; ini proksi volume-harga, bukan data transaksi bandar atau institusi
 - Candlestick historis untuk chart
 
 ### Fundamental dan valuasi
@@ -37,6 +39,8 @@ Dashboard riset saham Indonesia berbasis multi-factor scoring. Sistem menggabung
 - Pencarian ticker/nama, filter sinyal dan sektor
 - Filter diskon, oversold, tren EMA, CMF positif dan growth
 - Batas skor minimum dan batas risiko
+- Filter indikasi akumulasi dan distribusi
+- Detail level support/resistance, TP1/TP2, stop-loss, serta metrik OBV/A-D
 - Urutkan skor, MoS, perubahan harian, RSI, risiko, dan rasio volume
 - Detail fundamental/teknikal, chart candlestick, watchlist browser lokal
 - Ekspor hasil filter ke CSV
@@ -69,6 +73,8 @@ GitHub Actions dijadwalkan berjalan setiap 15 menit pada rentang jam pasar (jadw
 - Rumus Graham, PER 15x dan PBV berbasis ROE adalah pendekatan kasar. Tidak cocok diterapkan seragam pada bank, asuransi, komoditas siklikal, emiten rugi, holding, dan perusahaan dengan laba tidak berulang.
 - Target/stop ATR bersifat indikatif, bukan order otomatis atau jaminan eksekusi. Harga saham BEI memiliki fraksi harga, auto-rejection, suspensi, likuiditas dan biaya transaksi.
 - Data harian yang telah disesuaikan dapat berbeda dari harga perdagangan real-time. Screener ini bukan feed real-time.
+- Cakupan ticker berasal dari daftar kandidat statis dan Yahoo Finance; emiten yang ticker-nya berubah, disuspensi, baru IPO, atau tidak didukung provider dapat tidak muncul. Perlu pembaruan daftar ticker berkala.
+- TP/SL dihitung dari ATR dan rentang harga historis. Gap, auto-rejection, suspensi, dan likuiditas dapat menyebabkan harga eksekusi berbeda atau stop tidak terisi.
 - Sebelum keputusan, periksa laporan keuangan, arus kas, utang jatuh tempo, aksi korporasi, keterbukaan informasi, likuiditas, dan kondisi industri secara manual.
 
 ## Keamanan dan kontribusi
