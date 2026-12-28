@@ -109,7 +109,9 @@ def technical_analysis(df, benchmark_return=0.0):
     cmf_falling = cmf < cmf_prev
     accumulation_points = int(cmf > 0.05) + int(obv_up) + int(ad_up) + int(vol_ratio >= 1.2 and change_1d > 0) + int(cmf_rising)
     distribution_points = int(cmf < -0.05) + int(obv_down) + int(ad_down) + int(vol_ratio >= 1.2 and change_1d < 0) + int(cmf_falling)
-    accumulation_strength = 10 + accumulation_points * 18\n    distribution_strength = 10 + distribution_points * 18\n    if accumulation_points >= 4 and accumulation_points > distribution_points:
+    accumulation_strength = min(100, max(10, 10 + accumulation_points * 18))
+    distribution_strength = min(100, max(10, 10 + distribution_points * 18))
+    if accumulation_points >= 4 and accumulation_points > distribution_points:
         flow_signal = 'AKUMULASI KUAT'
     elif accumulation_points >= 3 and accumulation_points > distribution_points:
         flow_signal = 'INDIKASI AKUMULASI'
@@ -202,7 +204,8 @@ def technical_analysis(df, benchmark_return=0.0):
         "risk_reward": round(rr, 2), "obv_change_20d": round(obv_change, 2),
         "ad_change_20d": round(ad_change, 2), "ad_trend": "Naik" if ad_up else "Turun",
         "cmf_trend": "Menguat" if cmf_rising else "Melemah",
-        "accumulation_score": accumulation_points, "distribution_score": distribution_points,\n        "accumulation_strength": accumulation_strength, "distribution_strength": distribution_strength,
+        "accumulation_score": accumulation_points, "distribution_score": distribution_points,
+        "accumulation_strength": accumulation_strength, "distribution_strength": distribution_strength,
         "flow_signal": flow_signal,
         "skor_teknikal": score, "catatan_teknikal": notes[:6], "candles": candles
     }
