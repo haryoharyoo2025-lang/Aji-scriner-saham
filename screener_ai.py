@@ -97,14 +97,17 @@ def technical_analysis(df, benchmark_return=0.0):
     vol_ratio = safe_num(volume.iloc[-1] / avg_vol) if avg_vol > 0 else 0
     obv = (np.sign(close.diff()).fillna(0) * volume).cumsum()
     obv_up = len(obv) > 5 and safe_num(obv.iloc[-1]) > safe_num(obv.iloc[-6])
+    obv_down = len(obv) > 5 and safe_num(obv.iloc[-1]) < safe_num(obv.iloc[-6])
     ad_line = (multiplier * volume).cumsum()
     ad_up = len(ad_line) > 20 and safe_num(ad_line.iloc[-1]) > safe_num(ad_line.iloc[-21])
+    ad_down = len(ad_line) > 20 and safe_num(ad_line.iloc[-1]) < safe_num(ad_line.iloc[-21])
     obv_change = ((safe_num(obv.iloc[-1]) - safe_num(obv.iloc[-21])) / max(abs(safe_num(obv.iloc[-21])), 1.0) * 100) if len(obv) > 20 else 0.0
     ad_change = ((safe_num(ad_line.iloc[-1]) - safe_num(ad_line.iloc[-21])) / max(abs(safe_num(ad_line.iloc[-21])), 1.0) * 100) if len(ad_line) > 20 else 0.0
     cmf_prev = safe_num(cmf_s.iloc[-6]) if len(cmf_s) > 5 else cmf
     cmf_rising = cmf > cmf_prev
+    cmf_falling = cmf < cmf_prev
     accumulation_points = int(cmf > 0.05) + int(obv_up) + int(ad_up) + int(vol_ratio >= 1.2 and change_1d > 0) + int(cmf_rising)
-    distribution_points = int(cmf < -0.05) + int(not obv_up) + int(not ad_up) + int(vol_ratio >= 1.2 and change_1d < 0) + int(not cmf_rising)
+    distribution_points = int(cmf < -0.05) + int(obv_down) + int(ad_down) + int(vol_ratio >= 1.2 and change_1d < 0) + int(cmf_falling)
     if accumulation_points >= 4 and accumulation_points > distribution_points:
         flow_signal = 'AKUMULASI KUAT'
     elif accumulation_points >= 3 and accumulation_points > distribution_points:
