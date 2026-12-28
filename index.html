@@ -43,7 +43,7 @@ input,select,button{font:inherit}input,select{width:100%;background:#0a1525;colo
 <select id="risk"><option value="100">Semua risiko</option><option value="35">Risiko ≤ 35</option><option value="50">Risiko ≤ 50</option><option value="65">Risiko ≤ 65</option></select>
 </div>
 <div class="filters">
-<button class="active" data-filter="all">Semua</button><button data-filter="watch">Watchlist ★</button><button data-filter="cheap">Diskon ≥20%</button><button data-filter="rsi">RSI Oversold</button><button data-filter="trend">Uptrend EMA</button><button data-filter="accum">CMF Akumulasi</button><button data-filter="growth">Growth positif</button>
+<button class="active" data-filter="all">Semua</button><button data-filter="watch">Watchlist ★</button><button data-filter="cheap">Diskon ≥20%</button><button data-filter="rsi">RSI Oversold</button><button data-filter="trend">Uptrend EMA</button><button data-filter="accum">Akumulasi</button><button data-filter="distrib">Distribusi</button><button data-filter="growth">Growth positif</button>
 </div>
 <div class="actions"><button id="export">Unduh CSV</button><button id="reset">Reset filter</button><span class="range">Skor minimum <input id="minScore" type="range" min="0" max="95" value="0"><b id="minScoreVal">0</b></span></div>
 </section>
@@ -88,7 +88,8 @@ function passes(s){
  if(activeFilter==='cheap'&&(+s.mos||0)<20)return false;
  if(activeFilter==='rsi'&&(+s.rsi||100)>=30)return false;
  if(activeFilter==='trend'&&!((+s.harga||0)>(+s.ema20||Infinity)&&(+s.ema20||0)>(+s.ema50||Infinity)))return false;
- if(activeFilter==='accum'&&(+s.cmf||0)<.08)return false;
+ if(activeFilter==='accum'&&!String(s.flow_signal||'').includes('AKUMULASI'))return false;
+ if(activeFilter==='distrib'&&!String(s.flow_signal||'').includes('DISTRIBUSI'))return false;
  if(activeFilter==='growth'&&(+s.earnings_growth||0)<=0)return false;
  return true;
 }
@@ -115,7 +116,7 @@ function addDetail(label,value){var d=document.createElement('div');d.className=
 function show(s){
  current=s;$('mTitle').textContent=s.ticker+' · '+rupiah(+s.harga);$('mSub').textContent=(s.nama||'')+' · '+(s.sektor||'BEI')+' · '+(s.sinyal||'');
  $('detailgrid').textContent='';
- [['Skor total',fmt(s.skor_ai)+'/100'],['Skor teknikal',fmt(s.skor_teknikal)+'/100'],['Skor fundamental',fmt(s.skor_fundamental)+'/100'],['Skor valuasi',fmt(s.skor_valuasi)+'/100'],['Risiko',fmt(s.skor_risiko)+'/100'],['Harga wajar',rupiah(+s.harga_wajar)],['Margin of Safety',fmt(s.mos)+'%'],['Metode nilai wajar',s.metode_harga_wajar||'-'],['PER / Forward PER',fmt(s.per)+' / '+fmt(s.forward_per)],['PBV',fmt(s.pbv)+'x'],['EPS / BVPS',fmt(s.eps)+' / '+fmt(s.bvps)],['ROE / ROA',fmt(s.roe)+'% / '+fmt(s.roa)+'%'],['Margin laba',fmt(s.profit_margin)+'%'],['Pertumbuhan laba',fmt(s.earnings_growth)+'%'],['Utang / Ekuitas',fmt(s.debt_to_equity)],['Current ratio',fmt(s.current_ratio)],['Dividen yield',fmt(s.dividend_yield)+'%'],['EMA20 / EMA50',fmt(s.ema20)+' / '+fmt(s.ema50)],['EMA200',fmt(s.ema200)],['MACD',s.macd||'-'],['ADX',fmt(s.adx)],['Stochastic',fmt(s.stochastic)],['CMF',fmt(s.cmf,3)],['OBV',s.obv_trend||'-'],['Return 1 bulan',fmt(s.return_1m)+'%'],['Relatif vs IHSG',fmt(s.relative_strength_1m)+'%'],['Volatilitas tahunan',fmt(s.volatilitas_tahunan)+'%'],['ATR',fmt(s.atr)+' ('+fmt(s.atr_pct)+'%)'],['Support / Resistance',rupiah(+s.support)+' / '+rupiah(+s.resistance)],['Target / Stop',rupiah(+s.tp)+' / '+rupiah(+s.sl)],['Risk / Reward',fmt(s.risk_reward)+'R']].forEach(function(x){addDetail(x[0],x[1]);});
+ [['Skor total',fmt(s.skor_ai)+'/100'],['Skor teknikal',fmt(s.skor_teknikal)+'/100'],['Skor fundamental',fmt(s.skor_fundamental)+'/100'],['Skor valuasi',fmt(s.skor_valuasi)+'/100'],['Risiko',fmt(s.skor_risiko)+'/100'],['Harga wajar',rupiah(+s.harga_wajar)],['Margin of Safety',fmt(s.mos)+'%'],['Metode nilai wajar',s.metode_harga_wajar||'-'],['PER / Forward PER',fmt(s.per)+' / '+fmt(s.forward_per)],['PBV',fmt(s.pbv)+'x'],['EPS / BVPS',fmt(s.eps)+' / '+fmt(s.bvps)],['ROE / ROA',fmt(s.roe)+'% / '+fmt(s.roa)+'%'],['Margin laba',fmt(s.profit_margin)+'%'],['Pertumbuhan laba',fmt(s.earnings_growth)+'%'],['Utang / Ekuitas',fmt(s.debt_to_equity)],['Current ratio',fmt(s.current_ratio)],['Dividen yield',fmt(s.dividend_yield)+'%'],['EMA20 / EMA50',fmt(s.ema20)+' / '+fmt(s.ema50)],['EMA200',fmt(s.ema200)],['MACD',s.macd||'-'],['ADX',fmt(s.adx)],['Stochastic',fmt(s.stochastic)],['CMF',fmt(s.cmf,3)],['OBV',s.obv_trend||'-'],['A/D Line',s.ad_trend||'-'],['Perubahan OBV 20 hari',fmt(s.obv_change_20d)+'%'],['Perubahan A/D 20 hari',fmt(s.ad_change_20d)+'%'],['Aliran dana',s.flow_signal||'Belum tersedia'],['Skor akumulasi / distribusi',fmt(s.accumulation_score,0)+' / '+fmt(s.distribution_score,0)],['Tren CMF',s.cmf_trend||'-'],['Return 1 bulan',fmt(s.return_1m)+'%'],['Relatif vs IHSG',fmt(s.relative_strength_1m)+'%'],['Volatilitas tahunan',fmt(s.volatilitas_tahunan)+'%'],['ATR',fmt(s.atr)+' ('+fmt(s.atr_pct)+'%)'],['Support / Resistance 20 sesi',rupiah(+s.support)+' / '+rupiah(+s.resistance)],['Support / Resistance 60 sesi',rupiah(+s.support_60)+' / '+rupiah(+s.resistance_60)],['Take profit 1 / 2',rupiah(+s.tp1)+' / '+rupiah(+s.tp2)],['Stop loss',rupiah(+s.sl)],['Stop ATR / Support',rupiah(+s.sl_atr)+' / '+rupiah(+s.sl_support)],['Risk / Reward ke TP2',fmt(s.risk_reward)+'R']].forEach(function(x){addDetail(x[0],x[1]);});
  var flags=(s.risk_flags||[]).join('; ')||'Tidak ada flag risiko utama yang terdeteksi';
  $('mNotes').textContent=(s.analisa_lengkap||'')+' Risiko: '+flags+'. Harga wajar merupakan estimasi sederhana dan bukan target harga yang dijamin.';
  $('overlay').style.display='block';paint(s);
@@ -133,7 +134,7 @@ function paint(s){
  ctx.strokeStyle='#fbbf24';ctx.lineWidth=3;ctx.beginPath();a.forEach(function(c,i){var x=i*step+step/2,yy=y(c[4]);if(!i)ctx.moveTo(x,yy);else ctx.lineTo(x,yy);});ctx.stroke();ctx.lineWidth=1;
 }
 function exportCsv(){
- var rows=filtered.length?filtered:db,cols=['ticker','nama','sektor','harga','perubahan_persen','sinyal','skor_ai','skor_teknikal','skor_fundamental','skor_valuasi','skor_risiko','harga_wajar','mos','per','pbv','roe','debt_to_equity','rsi','macd','adx','cmf','vol_ratio','support','resistance','tp','sl'];
+ var rows=filtered.length?filtered:db,cols=['ticker','nama','sektor','harga','perubahan_persen','sinyal','skor_ai','skor_teknikal','skor_fundamental','skor_valuasi','skor_risiko','harga_wajar','mos','per','pbv','roe','debt_to_equity','rsi','macd','adx','cmf','vol_ratio','support','resistance','support_60','resistance_60','tp1','tp2','sl','sl_atr','sl_support','risk_reward','flow_signal','accumulation_score','distribution_score','obv_change_20d','ad_change_20d'];
  var csv=[cols.join(';')].concat(rows.map(function(s){return cols.map(function(k){return '"'+String(s[k]==null?'':s[k]).replace(/"/g,'""')+'"';}).join(';');})).join('\r\n');
  var blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='aji-screener-'+new Date().toISOString().slice(0,10)+'.csv';a.click();URL.revokeObjectURL(url);
 }
