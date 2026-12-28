@@ -161,11 +161,13 @@ function exportCsv(){
  var blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='aji-screener-'+new Date().toISOString().slice(0,10)+'.csv';a.click();URL.revokeObjectURL(url);
 }
 document.querySelectorAll('.filters button').forEach(function(b){b.addEventListener('click',function(){document.querySelectorAll('.filters button').forEach(x=>x.classList.remove('active'));b.classList.add('active');activeFilter=b.dataset.filter;draw();});});
-['signal','sector','sort','risk'].forEach(function(id){$(id).addEventListener('change',draw);});\nvar searchTimer=null;$('q').addEventListener('input',function(){clearTimeout(searchTimer);searchTimer=setTimeout(draw,90);});
+['signal','sector','sort','risk'].forEach(function(id){$(id).addEventListener('change',draw);});
+var searchTimer=null;$('q').addEventListener('input',function(){clearTimeout(searchTimer);searchTimer=setTimeout(draw,90);});
 $('minScore').addEventListener('input',function(){$('minScoreVal').textContent=this.value;draw();});
 $('export').addEventListener('click',exportCsv);
 $('reset').addEventListener('click',function(){$('q').value='';$('signal').value='ALL';$('sector').value='ALL';$('risk').value='100';$('sort').value='score';$('minScore').value=0;$('minScoreVal').textContent='0';activeFilter='all';document.querySelectorAll('.filters button').forEach(x=>x.classList.toggle('active',x.dataset.filter==='all'));draw();});
-$('close').addEventListener('click',()=>$('overlay').style.display='none');\n$('expandChart').addEventListener('click',function(){var box=$('chartbox');box.classList.toggle('expanded');this.textContent=box.classList.contains('expanded')?'⤢ Kembalikan chart':'⛶ Perbesar chart';if(current)paint(current);});
+$('close').addEventListener('click',()=>$('overlay').style.display='none');
+$('expandChart').addEventListener('click',function(){var box=$('chartbox');box.classList.toggle('expanded');this.textContent=box.classList.contains('expanded')?'⤢ Kembalikan chart':'⛶ Perbesar chart';if(current)paint(current);});
 $('overlay').addEventListener('click',function(e){if(e.target===$('overlay'))$('overlay').style.display='none';});
 document.addEventListener('keydown',function(e){if(e.key==='Escape')$('overlay').style.display='none';});
 load();
