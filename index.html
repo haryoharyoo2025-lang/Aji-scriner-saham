@@ -91,7 +91,8 @@ function drawMarket(j){
 function drawPriceChart(ctx,w,h,a,opts){
  ctx.clearRect(0,0,w,h);ctx.font='12px system-ui';ctx.fillStyle='#8da2bc';
  if(!a||!a.length){ctx.fillText('Data chart belum tersedia. Jalankan pembaruan data screener.',18,35);return;}
- var min=Math.min.apply(null,a.map(x=>Number(x[2])||Infinity)),max=Math.max.apply(null,a.map(x=>Number(x[1])||-Infinity));
+ var levelValues=opts&&opts.levels?opts.levels.filter(v=>Number(v)>0).map(Number):[];
+ var min=Math.min.apply(null,a.map(x=>Number(x[2])||Infinity).concat(levelValues)),max=Math.max.apply(null,a.map(x=>Number(x[1])||-Infinity).concat(levelValues));
  if(!Number.isFinite(min)||!Number.isFinite(max)){ctx.fillText('Data harga tidak valid',18,35);return;}
  var pad=(max-min)*.09||Math.max(1,max*.01);min-=pad;max+=pad;
  var left=72,right=w-78,top=16,bottom=h-34,plotW=right-left,plotH=bottom-top;
@@ -100,6 +101,7 @@ function drawPriceChart(ctx,w,h,a,opts){
  var step=plotW/a.length;
  a.forEach(function(c,i){var x=left+i*step+step/2,o=+c[0],hi=+c[1],lo=+c[2],cl=+c[3],up=cl>=o;ctx.strokeStyle=up?'#34d399':'#fb7185';ctx.fillStyle=ctx.strokeStyle;ctx.beginPath();ctx.moveTo(x,y(hi));ctx.lineTo(x,y(lo));ctx.stroke();var t=y(Math.max(o,cl)),b=y(Math.min(o,cl));ctx.fillRect(x-step*.29,t,Math.max(2,step*.58),Math.max(2,b-t));});
  if(opts&&opts.ema){ctx.strokeStyle='#fbbf24';ctx.lineWidth=2;ctx.beginPath();a.forEach(function(c,i){var x=left+i*step+step/2,yy=y(+c[4]);if(!i)ctx.moveTo(x,yy);else ctx.lineTo(x,yy);});ctx.stroke();ctx.lineWidth=1;}
+ if(opts&&opts.levels){opts.levels.forEach(function(level){if(!(level&&level.value>0))return;var yy=y(level.value);ctx.strokeStyle=level.color;ctx.setLineDash([7,5]);ctx.beginPath();ctx.moveTo(left,yy);ctx.lineTo(right,yy);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle=level.color;ctx.textAlign='left';ctx.fillText(level.label+' '+fmt(level.value,0),right+7,yy+4);});}
  var last=a[a.length-1],lastPrice=+last[3];ctx.strokeStyle='#38bdf8';ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(left,y(lastPrice));ctx.lineTo(right,y(lastPrice));ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='#38bdf8';ctx.textAlign='left';ctx.fillText(fmt(lastPrice,0),right+7,y(lastPrice)+4);
  ctx.fillStyle='#8da2bc';ctx.textAlign='left';ctx.fillText(a[0][5]||'',left,bottom+23);ctx.textAlign='center';ctx.fillText(a[Math.floor(a.length/2)][5]||'',left+plotW/2,bottom+23);ctx.textAlign='right';ctx.fillText(last[5]||'',right,bottom+23);
 }
@@ -146,13 +148,13 @@ function show(s){
  $('overlay').style.display='block';paint(s);
 }
 function paint(s){
- var cv=$('chart'),ctx=cv.getContext('2d'),a=s.candles||[];drawPriceChart(ctx,cv.width,cv.height,a,{ema:true});
- if(!a.length)return;
- var prices=a.map(x=>Number(x[2])).concat([+s.sl||Infinity,+s.tp2||+s.tp||0]),lo=Math.min.apply(null,prices.filter(Number.isFinite)),hi=Math.max.apply(null,prices.filter(Number.isFinite));var pad=(hi-lo)*.09||1;lo-=pad;hi+=pad;
- var top=16,bottom=cv.height-34,left=72,right=cv.width-78,y=function(v){return bottom-(v-lo)/(hi-lo)*(bottom-top);};
- function level(val,color,label){if(!(val>0))return;var yy=y(val);ctx.strokeStyle=color;ctx.setLineDash([7,5]);ctx.beginPath();ctx.moveTo(left,yy);ctx.lineTo(right,yy);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle=color;ctx.textAlign='left';ctx.fillText(label+' '+fmt(val,0),right+7,yy+4);}
- level(+s.tp1,'#86efac','TP1');level(+s.tp2||+s.tp,'#34d399','TP2');level(+s.sl,'#fb7185','SL');
- }
+ var cv=$('chart'),ctx=cv.getContext('2d'),a=s.candles||[];
+ drawPriceChart(ctx,cv.width,cv.height,a,{ema:true,levels:[
+ {value:+s.tp1,color:'#86efac',label:'TP1'},
+ {value:+s.tp2||+s.tp,color:'#34d399',label:'TP2'},
+ {value:+s.sl,color:'#fb7185',label:'SL'}
+ ]});
+}
 function exportCsv(){
  var rows=filtered.length?filtered:db,cols=['ticker','nama','sektor','harga','perubahan_persen','sinyal','skor_ai','skor_teknikal','skor_fundamental','skor_valuasi','skor_risiko','harga_wajar','mos','per','pbv','roe','debt_to_equity','rsi','macd','adx','cmf','vol_ratio','support','resistance','support_60','resistance_60','tp1','tp2','sl','sl_atr','sl_support','risk_reward','flow_signal','accumulation_score','distribution_score','obv_change_20d','ad_change_20d'];
  var csv=[cols.join(';')].concat(rows.map(function(s){return cols.map(function(k){return '"'+String(s[k]==null?'':s[k]).replace(/"/g,'""')+'"';}).join(';');})).join('\r\n');
