@@ -95,6 +95,7 @@ def technical_analysis(df, benchmark_return=0.0):
     cmf = safe_num(cmf_s.iloc[-1])
     avg_vol = safe_num(volume.tail(20).mean())
     vol_ratio = safe_num(volume.iloc[-1] / avg_vol) if avg_vol > 0 else 0
+    change_1d = (price / safe_num(close.iloc[-2]) - 1) * 100 if len(close) > 1 and safe_num(close.iloc[-2]) else 0
     obv = (np.sign(close.diff()).fillna(0) * volume).cumsum()
     obv_up = len(obv) > 5 and safe_num(obv.iloc[-1]) > safe_num(obv.iloc[-6])
     obv_down = len(obv) > 5 and safe_num(obv.iloc[-1]) < safe_num(obv.iloc[-6])
@@ -122,7 +123,6 @@ def technical_analysis(df, benchmark_return=0.0):
     atr_pct = (atr / price * 100) if price else 0
     returns = close.pct_change().dropna()
     volatility = safe_num(returns.tail(60).std() * math.sqrt(252) * 100)
-    change_1d = (price / safe_num(close.iloc[-2]) - 1) * 100 if len(close) > 1 and safe_num(close.iloc[-2]) else 0
     change_1m = (price / safe_num(close.iloc[-22]) - 1) * 100 if len(close) > 22 and safe_num(close.iloc[-22]) else 0
     change_3m = (price / safe_num(close.iloc[-64]) - 1) * 100 if len(close) > 64 and safe_num(close.iloc[-64]) else 0
     rs_1m = change_1m - benchmark_return
@@ -181,7 +181,7 @@ def technical_analysis(df, benchmark_return=0.0):
     for _, row in df.tail(90).iterrows():
         candles.append([round(safe_num(row["Open"]), 2), round(safe_num(row["High"]), 2),
                         round(safe_num(row["Low"]), 2), round(safe_num(row["Close"]), 2),
-                        round(safe_num(ema20s.loc[row.name]), 2)])
+                        round(safe_num(ema20s.loc[row.name]), 2), row.name.strftime("%Y-%m-%d")])
     return {
         "harga": round(price, 2), "perubahan_persen": round(change_1d, 2),
         "return_1m": round(change_1m, 2), "return_3m": round(change_3m, 2),
@@ -203,7 +203,7 @@ def technical_analysis(df, benchmark_return=0.0):
         "ad_change_20d": round(ad_change, 2), "ad_trend": "Naik" if ad_up else "Turun",
         "cmf_trend": "Menguat" if cmf_rising else "Melemah",
         "accumulation_score": accumulation_points, "distribution_score": distribution_points,
-        "flow_signal": flow_signal
+        "flow_signal": flow_signal,
         "skor_teknikal": score, "catatan_teknikal": notes[:6], "candles": candles
     }
 
@@ -340,10 +340,14 @@ def process_all():
         if isinstance(benchmark.columns, pd.MultiIndex):
             benchmark = benchmark.xs("^JKSE", axis=1, level=0)
         bench_close = benchmark["Close"].dropna()
+        benchmark_candles = []
+        for idx, bar in benchmark.tail(180).iterrows():
+            benchmark_candles.append([round(safe_num(bar["Open"]),2),round(safe_num(bar["High"]),2),round(safe_num(bar["Low"]),2),round(safe_num(bar["Close"]),2),round(safe_num(benchmark["Close"].ewm(span=20,adjust=False).mean().loc[idx]),2),idx.strftime("%Y-%m-%d")])
         benchmark_return = (safe_num(bench_close.iloc[-1]) / safe_num(bench_close.iloc[-22]) - 1) * 100 if len(bench_close) > 22 else 0
     except Exception as exc:
         LOG.warning("Benchmark IHSG tidak tersedia: %s", exc)
         benchmark_return = 0
+        benchmark_candles = []
 
     technical_rows = []
     for start in range(0, len(symbols), BATCH_SIZE):
@@ -424,6 +428,9 @@ def process_all():
         "generated_at": now.isoformat(),
         "benchmark": "IHSG",
         "benchmark_return_1m": round(benchmark_return, 2),
+        "benchmark_price": round(safe_num(bench_close.iloc[-1]),2) if "bench_close" in locals() and len(bench_close) else 0,
+        "benchmark_change_1d": round((safe_num(bench_close.iloc[-1])/safe_num(bench_close.iloc[-2])-1)*100,2) if "bench_close" in locals() and len(bench_close)>1 and safe_num(bench_close.iloc[-2]) else 0,
+        "benchmark_candles": benchmark_candles,
         "total_emiten": len(results),
         "data": results,
         "disclaimer": "Skor berbasis aturan dan data pihak ketiga, bukan prediksi atau rekomendasi investasi. Periksa laporan keuangan dan keterbukaan informasi terbaru."
