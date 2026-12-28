@@ -16,8 +16,8 @@ EMITEN_CADANGAN = [
     "AADI","AALI","ADMF","ADMR","ADRO","AGII","AGRO","AKRA","ALII","AMMN","AMRT","ANJT","ANTM","APIC","ARCI","ARTO","ASGR","ASII","ASLI","ASSA","AUTO","AVIA","AYAM","BACH","BANK","BBCA","BBHI","BBKP","BBNI","BBRI","BBRM","BBSI","BBTN","BBYB","BDMN","BEEF","BELI","BEST","BFIN","BIPI","BJBR","BJTM","BKSL","BLES","BMRI","BMSR","BMTR","BNBA","BNBR","BNII","BNLI","BREN","BRIS","BRMS","BRPT","BSDE","BSIM","BSML","BTEL","BTPS","BUDI","BULL","BUMI","BUVA","BVIC","BWPT","BYAN","CDIA","CINT","CITA","CLEO","CMRY","CTBN","CTRA","CUAN","DATA","DCII","DEWA","DGNS","DKFT","DMAS","DOID","DOOH","DRMA","DSFI","DSNG","DSSA","DVLA","DYAN","ELSA","EMMI","EMTK","ENRG","ERAA","ESSA","EXCL","FISH","FORE","FORU","FPNI","FUTR","GDST","GEMS","GOTO","HEAL","HOKI","HRTA","HRUM","ICBP","INCO","INDF","INDY","INKP","ISAT","ITMG","JPFA","KBLI","KLBF","MAPI","MBMA","MDKA","MEDC","MIKA","MINA","MTEL","MYOR","NCKL","NRCA","PGAS","POWR","PTBA","PWON","RAJA","RATU","SCMA","SIDO","SILO","SMDR","SMGR","SMRA","SRTG","SSIA","TINS","TKIM","TLKM","TOBA","TOWR","TPIA","TRGU","TSPC","ULTJ","UNTR","UNVR","VICO","WANG","WIFI","WINS"
 ]
 PERIOD = "1y"
-MAX_FUNDAMENTALS = 350
-BATCH_SIZE = 80
+MAX_FUNDAMENTALS = 600
+BATCH_SIZE = 60
 
 
 def safe_num(value, default=0.0):
@@ -97,6 +97,24 @@ def technical_analysis(df, benchmark_return=0.0):
     vol_ratio = safe_num(volume.iloc[-1] / avg_vol) if avg_vol > 0 else 0
     obv = (np.sign(close.diff()).fillna(0) * volume).cumsum()
     obv_up = len(obv) > 5 and safe_num(obv.iloc[-1]) > safe_num(obv.iloc[-6])
+    ad_line = (multiplier * volume).cumsum() if 'multiplier' in locals() else (money_flow(close, high, low, volume)[1] * volume).cumsum()
+    ad_up = len(ad_line) > 20 and safe_num(ad_line.iloc[-1]) > safe_num(ad_line.iloc[-21])
+    obv_change = ((safe_num(obv.iloc[-1]) - safe_num(obv.iloc[-21])) / max(abs(safe_num(obv.iloc[-21])), 1.0) * 100) if len(obv) > 20 else 0.0
+    ad_change = ((safe_num(ad_line.iloc[-1]) - safe_num(ad_line.iloc[-21])) / max(abs(safe_num(ad_line.iloc[-21])), 1.0) * 100) if len(ad_line) > 20 else 0.0
+    cmf_prev = safe_num(cmf_s.iloc[-6]) if len(cmf_s) > 5 else cmf
+    cmf_rising = cmf > cmf_prev
+    accumulation_points = int(cmf > 0.05) + int(obv_up) + int(ad_up) + int(vol_ratio >= 1.2 and change_1d > 0) + int(cmf_rising)
+    distribution_points = int(cmf < -0.05) + int(not obv_up) + int(not ad_up) + int(vol_ratio >= 1.2 and change_1d < 0) + int(not cmf_rising)
+    if accumulation_points >= 4 and accumulation_points > distribution_points:
+        flow_signal = 'AKUMULASI KUAT'
+    elif accumulation_points >= 3 and accumulation_points > distribution_points:
+        flow_signal = 'INDIKASI AKUMULASI'
+    elif distribution_points >= 4 and distribution_points > accumulation_points:
+        flow_signal = 'DISTRIBUSI KUAT'
+    elif distribution_points >= 3 and distribution_points > accumulation_points:
+        flow_signal = 'INDIKASI DISTRIBUSI'
+    else:
+        flow_signal = 'NETRAL'
     atr = safe_num(atr_s.iloc[-1])
     atr_pct = (atr / price * 100) if price else 0
     returns = close.pct_change().dropna()
@@ -110,6 +128,8 @@ def technical_analysis(df, benchmark_return=0.0):
     lower = safe_num((sma20 - 2 * std20).iloc[-1])
     support = safe_num(low.tail(20).min())
     resistance = safe_num(high.tail(20).max())
+    support_60 = safe_num(low.tail(60).min())
+    resistance_60 = safe_num(high.tail(60).max())
     stoch_low = low.rolling(14).min()
     stoch_high = high.rolling(14).max()
     stoch = safe_num(((close - stoch_low) / (stoch_high - stoch_low).replace(0, np.nan) * 100).iloc[-1], 50)
@@ -145,9 +165,15 @@ def technical_analysis(df, benchmark_return=0.0):
         score += 5; notes.append("Volume menguat saat harga naik")
     score = int(max(0, min(100, round(score))))
 
-    tp = price + 2 * atr if atr else resistance
-    sl = max(support * 0.98, price - 1.5 * atr) if atr else support * 0.98
-    rr = (tp - price) / (price - sl) if price > sl and tp > price else 0
+    # Risk levels are indicative; stops are kept below price and targets above price.
+    sl_atr = price - 2.0 * atr if atr else price * 0.95
+    sl_support = support - (0.5 * atr if atr else price * 0.01)
+    stop_candidates = [v for v in (sl_atr, sl_support) if 0 < v < price]
+    sl = max(stop_candidates) if stop_candidates else price * 0.95
+    tp1 = price + 1.5 * atr if atr else (resistance if resistance > price else price * 1.05)
+    tp2 = max(price + 3.0 * atr, resistance, resistance_60) if atr else max(resistance, resistance_60, price * 1.08)
+    tp = tp2
+    rr = (tp2 - price) / (price - sl) if price > sl and tp2 > price else 0
     candles = []
     for _, row in df.tail(90).iterrows():
         candles.append([round(safe_num(row["Open"]), 2), round(safe_num(row["High"]), 2),
@@ -167,7 +193,14 @@ def technical_analysis(df, benchmark_return=0.0):
         "vol_ratio": round(vol_ratio, 2), "atr": round(atr, 2), "atr_pct": round(atr_pct, 2),
         "volatilitas_tahunan": round(volatility, 2),
         "support": round(support, 2), "resistance": round(resistance, 2),
-        "tp": round(tp, 2), "sl": round(sl, 2), "risk_reward": round(rr, 2),
+        "support_60": round(support_60, 2), "resistance_60": round(resistance_60, 2),
+        "tp1": round(tp1, 2), "tp2": round(tp2, 2), "tp": round(tp, 2),
+        "sl": round(sl, 2), "sl_atr": round(sl_atr, 2), "sl_support": round(sl_support, 2),
+        "risk_reward": round(rr, 2), "obv_change_20d": round(obv_change, 2),
+        "ad_change_20d": round(ad_change, 2), "ad_trend": "Naik" if ad_up else "Turun",
+        "cmf_trend": "Menguat" if cmf_rising else "Melemah",
+        "accumulation_score": accumulation_points, "distribution_score": distribution_points,
+        "flow_signal": flow_signal
         "skor_teknikal": score, "catatan_teknikal": notes[:6], "candles": candles
     }
 
@@ -383,7 +416,7 @@ def process_all():
     results.sort(key=lambda x: (x["skor_ai"], x["skor_teknikal"]), reverse=True)
     now = dt.datetime.now(dt.timezone.utc).astimezone(dt.timezone(dt.timedelta(hours=7)))
     output = {
-        "schema_version": 2,
+        "schema_version": 3,
         "last_updated": now.strftime("%d %b %Y, %H:%M WIB"),
         "generated_at": now.isoformat(),
         "benchmark": "IHSG",
