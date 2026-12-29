@@ -266,7 +266,7 @@ installButton.addEventListener('click',async function(){
  deferredInstallPrompt=null;installButton.hidden=true;
 });
 window.addEventListener('appinstalled',function(){installButton.hidden=true;});
-if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('./sw.js').catch(function(err){console.warn('Service worker:',err);});});}
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(function(reg){reg.update();}).catch(function(err){console.warn('Service worker:',err);});});}
 
 load();
 })();
