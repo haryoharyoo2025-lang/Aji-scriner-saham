@@ -380,10 +380,25 @@ def process_all():
                 quote_time = ""
                 if not intraday.empty:
                     live_price = safe_num(intraday["Close"].iloc[-1])
-                    previous_close = safe_num(frame["Close"].iloc[-1])
+                    quote_index = pd.Timestamp(intraday.index[-1])
+                    if quote_index.tzinfo is not None:
+                        quote_day = quote_index.tz_convert("Asia/Jakarta").date()
+                    else:
+                        quote_day = quote_index.date()
+                    daily_days = []
+                    for daily_index in frame.index:
+                        daily_ts = pd.Timestamp(daily_index)
+                        if daily_ts.tzinfo is not None:
+                            daily_day = daily_ts.tz_convert("Asia/Jakarta").date()
+                        else:
+                            daily_day = daily_ts.date()
+                        daily_days.append(daily_day)
+                    prior_daily = [i for i, day in enumerate(daily_days) if day < quote_day]
+                    previous_close = safe_num(frame["Close"].iloc[prior_daily[-1]]) if prior_daily else 0
                     if live_price > 0:
                         t["harga"] = round(live_price, 2)
-                        t["perubahan_persen"] = round((live_price / previous_close - 1) * 100, 2) if previous_close > 0 else 0
+                        if previous_close > 0:
+                            t["perubahan_persen"] = round((live_price / previous_close - 1) * 100, 2)
                         quote_index = intraday.index[-1]
                         if getattr(quote_index, "tzinfo", None) is not None:
                             quote_index = quote_index.tz_convert("Asia/Jakarta")
