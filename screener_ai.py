@@ -402,6 +402,76 @@ def get_download_frame(data, ticker):
         return pd.DataFrame()
 
 
+
+FUNDAMENTAL_CACHE_FILE = "fundamental_cache.json"
+FUNDAMENTAL_CACHE_TTL_HOURS = 168
+
+
+def load_fundamental_cache():
+    try:
+        with open(FUNDAMENTAL_CACHE_FILE, encoding="utf-8") as cache_file:
+            payload = json.load(cache_file)
+        return payload if isinstance(payload, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def save_fundamental_cache(cache):
+    temp_path = FUNDAMENTAL_CACHE_FILE + ".tmp"
+    with open(temp_path, "w", encoding="utf-8") as cache_file:
+        json.dump(cache, cache_file, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+    import os
+    os.replace(temp_path, FUNDAMENTAL_CACHE_FILE)
+
+
+def get_fundamentals_with_cache(codes):
+    cache = load_fundamental_cache()
+    now = dt.datetime.now(dt.timezone.utc)
+    ttl = dt.timedelta(hours=FUNDAMENTAL_CACHE_TTL_HOURS)
+    fundamentals = {}
+    stale_codes = []
+    for code in codes:
+        entry = cache.get(code, {})
+        try:
+            saved_at = dt.datetime.fromisoformat(entry.get("cached_at", ""))
+            fresh = now - saved_at < ttl
+        except (TypeError, ValueError):
+            fresh = False
+        value = entry.get("data") if isinstance(entry, dict) else None
+        if fresh and isinstance(value, dict) and value.get("harga_wajar", 0) > 0:
+            fundamentals[code] = value
+        else:
+            stale_codes.append(code)
+
+    LOG.info("Fundamental cache: %s valid, %s perlu diperbarui", len(fundamentals), len(stale_codes))
+    refreshed = 0
+    failed = 0
+    # Batasi koneksi paralel agar tidak cepat terkena HTTP 429.
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        futures = {pool.submit(fetch_fundamentals, code): code for code in stale_codes}
+        for future in as_completed(futures):
+            code = futures[future]
+            try:
+                value = future.result()
+            except Exception as exc:
+                LOG.warning("Fundamental %s gagal: %s", code, exc)
+                value = {}
+            if isinstance(value, dict) and value.get("harga_wajar", 0) > 0:
+                fundamentals[code] = value
+                cache[code] = {"cached_at": now.isoformat(), "data": value}
+                refreshed += 1
+            else:
+                failed += 1
+                # Pertahankan data lama yang pernah berhasil, meskipun sudah kedaluwarsa.
+                old = cache.get(code, {}).get("data", {})
+                if isinstance(old, dict) and old.get("harga_wajar", 0) > 0:
+                    fundamentals[code] = old
+    save_fundamental_cache(cache)
+    LOG.info("Fundamental selesai: %s diperbarui, %s gagal, %s tersedia termasuk cache lama",
+             refreshed, failed, len(fundamentals))
+    return fundamentals
+
+
 def process_all():
     symbols = load_symbols()
     LOG.info("Mulai screener %s emiten", len(symbols))
@@ -484,13 +554,7 @@ def process_all():
     selected_codes = {x["ticker"] for x in selected}
     selected.extend(x for x in technical_rows[MAX_FUNDAMENTALS:] if x["is_watchlist"] and x["ticker"] not in selected_codes)
 
-    fundamentals = {}
-    with ThreadPoolExecutor(max_workers=5) as pool:
-        futures = {pool.submit(fetch_fundamentals, row["ticker"]): row["ticker"] for row in selected}
-        for future in as_completed(futures):
-            code = futures[future]
-            fundamentals[code] = future.result()
-            time.sleep(0.03)
+    fundamentals = get_fundamentals_with_cache([row["ticker"] for row in selected])
 
     results = []
     for row in selected:
