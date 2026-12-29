@@ -18,6 +18,7 @@ EMITEN_CADANGAN = [
 PERIOD = "1y"
 MAX_FUNDAMENTALS = 900
 BATCH_SIZE = 60
+EOD_MODE = os.getenv("AJI_EOD_MODE", "0") == "1"
 
 
 def safe_num(value, default=0.0):
@@ -565,7 +566,7 @@ def process_all():
                         daily_days.append(daily_day)
                     prior_daily = [i for i, day in enumerate(daily_days) if day < quote_day]
                     previous_close = safe_num(frame["Close"].iloc[prior_daily[-1]]) if prior_daily else 0
-                    if live_price > 0:
+                    if live_price > 0 and not EOD_MODE:
                         t["harga"] = round(live_price, 2)
                         if previous_close > 0:
                             t["perubahan_persen"] = round((live_price / previous_close - 1) * 100, 2)
