@@ -68,7 +68,7 @@ var fmt=function(v,d){return Number.isFinite(Number(v))?Number(v).toLocaleString
 var rupiah=function(v){return v>0?'Rp '+fmt(v,0):'-';};
 var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});};
 function load(){
- fetch('./data_screener.json',{cache:'no-cache'}).then(function(r){if(!r.ok)throw Error('HTTP '+r.status);return r.json();}).then(function(j){
+ fetch('./data_screener.json?refresh='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw Error('HTTP '+r.status);return r.json();}).then(function(j){
  db=Array.isArray(j.data)?j.data:[]; db.forEach(function(x){x._search=(String(x.ticker||'')+' '+String(x.nama||'')).toLowerCase();}); drawMarket(j); $('status').textContent='DATA TERSEDIA';$('status').style.color='var(--green)';
  $('updated').textContent='Update: '+(j.last_updated||'Tidak diketahui');
  $('stTotal').textContent=fmt(db.length,0);$('stStrong').textContent=fmt(db.filter(x=>x.sinyal==='STRONG BUY').length,0);
