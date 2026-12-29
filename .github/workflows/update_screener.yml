@@ -7,7 +7,7 @@ on:
       - data_screener.json
   schedule:
     # GitHub Actions uses UTC; this covers the Indonesian market session.
-    - cron: '*/15 2-9 * * 1-5'
+    - cron: '*/5 2-9 * * 1-5'
   workflow_dispatch:
 
 permissions:
