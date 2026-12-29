@@ -55,13 +55,13 @@ input,select,button{font:inherit}input,select{width:100%;background:#0a1525;colo
 </div>
 <div class="overlay" id="overlay"><div class="modal">
 <div class="mh"><div><h2 id="mTitle">Detail Saham</h2><p id="mSub"></p></div><button class="close" id="close">×</button></div>
-<div class="chartbox" id="chartbox"><div class="charttools"><button id="expandChart" type="button">⛶ Perbesar chart</button></div><div class="chartlegend"><span style="color:#fbbf24">— EMA20</span><span style="color:#34d399">-- TP2</span><span style="color:#fb7185">-- Stop loss</span><span style="color:#9fb4cc">Harga · skala kanan</span></div><canvas id="chart" width="900" height="340"></canvas></div>
+<div class="chartbox" id="chartbox"><div class="charttools"><button id="chartDaily" class="active" type="button">Harian</button> <button id="chartIntraday" type="button">Intraday</button> <button id="expandChart" type="button">⛶ Perbesar chart</button></div><div class="chartlegend"><span style="color:#fbbf24">— EMA20</span><span style="color:#34d399">-- TP2</span><span style="color:#fb7185">-- Stop loss</span><span style="color:#9fb4cc">Harga · skala kanan</span></div><canvas id="chart" width="900" height="340"></canvas></div>
 <div class="detailgrid" id="detailgrid"></div><div class="notes" id="mNotes"></div>
 </div></div>
 <script>
 (function(){
 'use strict';
-var db=[],filtered=[],activeFilter='all',watch=new Set(),compare=new Set(),current=null;
+var db=[],filtered=[],activeFilter='all',watch=new Set(),compare=new Set(),current=null,chartMode='daily';
 try{watch=new Set(JSON.parse(localStorage.getItem('aji_watchlist')||'[]'));}catch(e){}
 var $=function(id){return document.getElementById(id);};
 var fmt=function(v,d){return Number.isFinite(Number(v))?Number(v).toLocaleString('id-ID',{maximumFractionDigits:d===undefined?2:d}):'-';};
@@ -151,12 +151,24 @@ function show(s){
  $('overlay').style.display='block';paint(s);
 }
 function paint(s){
- var cv=$('chart'),ctx=cv.getContext('2d'),a=s.candles||[];var width=Math.max(900,Math.floor(cv.clientWidth||900));if(cv.width!==width)cv.width=width;
- drawPriceChart(ctx,cv.width,cv.height,a,{ema:true,levels:[
+ var cv=$('chart'),ctx=cv.getContext('2d');
+ var intraday=Array.isArray(s.intraday_candles)?s.intraday_candles:[];
+ var useIntraday=chartMode==='intraday'&&intraday.length>0;
+ var a=useIntraday?intraday:(s.candles||[]);
+ var width=Math.max(900,Math.floor(cv.clientWidth||900));if(cv.width!==width)cv.width=width;
+ $('chartDaily').classList.toggle('active',!useIntraday);
+ $('chartIntraday').classList.toggle('active',useIntraday);
+ $('chartIntraday').textContent=intraday.length?'Intraday ('+intraday.length+')':'Intraday (kosong)';
+ $('chartIntraday').disabled=!intraday.length;
+ drawPriceChart(ctx,cv.width,cv.height,a,{ema:true,levels:useIntraday?[]:[
  {value:+s.tp1,color:'#86efac',label:'TP1'},
  {value:+s.tp2||+s.tp,color:'#34d399',label:'TP2'},
  {value:+s.sl,color:'#fb7185',label:'SL'}
  ]});
+ if(chartMode==='intraday'&&!intraday.length){
+   ctx.fillStyle='#8da2bc';ctx.textAlign='center';
+   ctx.fillText('Data intraday belum disediakan Yahoo Finance untuk ticker ini.',cv.width/2,cv.height/2);
+ }
 }
 function exportCsv(){
  var rows=filtered.length?filtered:db,cols=['ticker','nama','sektor','harga','perubahan_persen','sinyal','skor_ai','skor_teknikal','skor_fundamental','skor_valuasi','skor_risiko','harga_wajar','mos','per','pbv','roe','debt_to_equity','rsi','macd','adx','cmf','vol_ratio','support','resistance','support_60','resistance_60','tp1','tp2','sl','sl_atr','sl_support','risk_reward','flow_signal','accumulation_score','distribution_score','obv_change_20d','ad_change_20d'];
@@ -170,6 +182,8 @@ $('minScore').addEventListener('input',function(){$('minScoreVal').textContent=t
 $('export').addEventListener('click',exportCsv);
 $('reset').addEventListener('click',function(){$('q').value='';$('signal').value='ALL';$('sector').value='ALL';$('risk').value='100';$('sort').value='score';$('minScore').value=0;$('minScoreVal').textContent='0';activeFilter='all';document.querySelectorAll('.filters button').forEach(x=>x.classList.toggle('active',x.dataset.filter==='all'));draw();});
 $('close').addEventListener('click',()=>$('overlay').style.display='none');
+$('chartDaily').addEventListener('click',function(){chartMode='daily';if(current)paint(current);});
+$('chartIntraday').addEventListener('click',function(){chartMode='intraday';if(current)paint(current);});
 $('expandChart').addEventListener('click',function(){var box=$('chartbox');box.classList.toggle('expanded');this.textContent=box.classList.contains('expanded')?'⤢ Kembalikan chart':'⛶ Perbesar chart';if(current)paint(current);});
 $('overlay').addEventListener('click',function(e){if(e.target===$('overlay'))$('overlay').style.display='none';});
 document.addEventListener('keydown',function(e){if(e.key==='Escape')$('overlay').style.display='none';});
