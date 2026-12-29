@@ -362,7 +362,7 @@ def process_all():
             LOG.warning("Batch gagal: %s", exc)
             continue
         try:
-            intraday_bulk = yf.download([f"{s}.JK" for s in batch], period="1d", interval="5m",
+            intraday_bulk = yf.download([f"{s}.JK" for s in batch], period="7d", interval="1m",
                                         group_by="ticker", auto_adjust=True, threads=True, progress=False)
         except Exception as exc:
             LOG.warning("Data intraday batch gagal: %s", exc)
@@ -389,7 +389,7 @@ def process_all():
                             quote_index = quote_index.tz_convert("Asia/Jakarta")
                         quote_time = quote_index.strftime("%d %b %Y, %H:%M WIB")
                 t["waktu_harga"] = quote_time or "Intraday belum tersedia; memakai penutupan harian"
-                t["jenis_harga"] = "Intraday 5 menit" if quote_time else "Penutupan harian"
+                t["jenis_harga"] = "Intraday 1 menit" if quote_time else "Penutupan harian"
                 is_watch = code in EMITEN_CADANGAN
                 if not is_watch and t["harga"] <= 50 and safe_num(frame["Volume"].tail(20).mean()) < 10000:
                     continue
@@ -449,7 +449,7 @@ def process_all():
     output = {
         "schema_version": 3,
         "last_updated": now.strftime("%d %b %Y, %H:%M WIB"),
-        "market_data_mode": "Intraday 5 menit jika tersedia; fallback penutupan harian",
+        "market_data_mode": "Intraday 1 menit dari Yahoo Finance jika tersedia; fallback penutupan harian",
         "generated_at": now.isoformat(),
         "benchmark": "IHSG",
         "benchmark_return_1m": round(benchmark_return, 2),
