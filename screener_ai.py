@@ -514,6 +514,39 @@ def process_all():
                 if t["harga"] <= 0:
                     continue
                 intraday = get_download_frame(intraday_bulk, f"{code}.JK")
+                # Jika data 1 menit kosong, coba pengambilan per-ticker pada 1m, 5m, lalu 15m.
+                if intraday.empty:
+                    for fallback_interval in ("1m", "5m", "15m"):
+                        try:
+                            fallback_period = "7d" if fallback_interval == "1m" else "60d"
+                            fallback_raw = yf.Ticker(f"{code}.JK").history(
+                                period=fallback_period, interval=fallback_interval,
+                                auto_adjust=True, actions=False
+                            )
+                            intraday = get_download_frame(fallback_raw, f"{code}.JK")
+                            if not intraday.empty:
+                                LOG.info("Intraday %s fallback %s: %s bar",
+                                         code, fallback_interval, len(intraday))
+                                break
+                        except Exception as fallback_exc:
+                            LOG.debug("Fallback intraday %s %s gagal: %s",
+                                      code, fallback_interval, fallback_exc)
+                intraday_candles = []
+                if not intraday.empty:
+                    intraday_ema = intraday["Close"].ewm(span=20, adjust=False).mean()
+                    for intraday_idx, intraday_bar in intraday.tail(240).iterrows():
+                        stamp = pd.Timestamp(intraday_idx)
+                        if stamp.tzinfo is not None:
+                            stamp = stamp.tz_convert("Asia/Jakarta")
+                        intraday_candles.append([
+                            round(safe_num(intraday_bar["Open"]), 2),
+                            round(safe_num(intraday_bar["High"]), 2),
+                            round(safe_num(intraday_bar["Low"]), 2),
+                            round(safe_num(intraday_bar["Close"]), 2),
+                            round(safe_num(intraday_ema.loc[intraday_idx]), 2),
+                            stamp.strftime("%d %b %H:%M")
+                        ])
+                t["intraday_candles"] = intraday_candles
                 quote_time = ""
                 if not intraday.empty:
                     live_price = safe_num(intraday["Close"].iloc[-1])
