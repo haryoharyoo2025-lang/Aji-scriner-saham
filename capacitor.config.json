@@ -1,0 +1,7 @@
+{
+  "appId": "id.co.aji.screenerbei",
+  "appName": "AJI Screener BEI",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "android": {"allowMixedContent": false}
+}

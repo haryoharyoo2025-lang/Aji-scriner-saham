@@ -1,0 +1,59 @@
+name: Build AJI Screener Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "index.html"
+      - "data_screener.json"
+      - "aji-profile.webp"
+      - "manifest.webmanifest"
+      - "sw.js"
+      - "icons/**"
+      - "capacitor.config.json"
+      - "package.json"
+      - ".github/workflows/build_android.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Prepare web app bundle
+        run: |
+          mkdir -p www/icons
+          cp index.html data_screener.json aji-profile.webp manifest.webmanifest sw.js www/
+          cp icons/icon.svg www/icons/
+      - name: Install Capacitor
+        run: npm install
+      - name: Generate Android project
+        run: npx cap add android
+      - name: Sync Android project
+        run: npx cap sync android
+      - name: Build debug APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: AJI-Screener-BEI-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30

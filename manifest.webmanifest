@@ -1,0 +1,16 @@
+{
+  "id": "./",
+  "name": "AJI Screener BEI",
+  "short_name": "AJI Screener",
+  "description": "Screener dan analisis saham Bursa Efek Indonesia.",
+  "lang": "id-ID",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#08111f",
+  "theme_color": "#08111f",
+  "icons": [
+    {"src":"./icons/icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}
+  ]
+}
