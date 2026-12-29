@@ -361,6 +361,13 @@ def process_all():
         except Exception as exc:
             LOG.warning("Batch gagal: %s", exc)
             continue
+        try:
+            intraday_bulk = yf.download([f"{s}.JK" for s in batch], period="1d", interval="5m",
+                                        group_by="ticker", auto_adjust=True, threads=True, progress=False)
+        except Exception as exc:
+            LOG.warning("Data intraday batch gagal: %s", exc)
+            intraday_bulk = pd.DataFrame()
+
         for code in batch:
             frame = get_download_frame(bulk, f"{code}.JK")
             if len(frame) < 60:
@@ -369,6 +376,20 @@ def process_all():
                 t = technical_analysis(frame, benchmark_return)
                 if t["harga"] <= 0:
                     continue
+                intraday = get_download_frame(intraday_bulk, f"{code}.JK")
+                quote_time = ""
+                if not intraday.empty:
+                    live_price = safe_num(intraday["Close"].iloc[-1])
+                    previous_close = safe_num(frame["Close"].iloc[-1])
+                    if live_price > 0:
+                        t["harga"] = round(live_price, 2)
+                        t["perubahan_persen"] = round((live_price / previous_close - 1) * 100, 2) if previous_close > 0 else 0
+                        quote_index = intraday.index[-1]
+                        if getattr(quote_index, "tzinfo", None) is not None:
+                            quote_index = quote_index.tz_convert("Asia/Jakarta")
+                        quote_time = quote_index.strftime("%d %b %Y, %H:%M WIB")
+                t["waktu_harga"] = quote_time or "Intraday belum tersedia; memakai penutupan harian"
+                t["jenis_harga"] = "Intraday 5 menit" if quote_time else "Penutupan harian"
                 is_watch = code in EMITEN_CADANGAN
                 if not is_watch and t["harga"] <= 50 and safe_num(frame["Volume"].tail(20).mean()) < 10000:
                     continue
@@ -428,6 +449,7 @@ def process_all():
     output = {
         "schema_version": 3,
         "last_updated": now.strftime("%d %b %Y, %H:%M WIB"),
+        "market_data_mode": "Intraday 5 menit jika tersedia; fallback penutupan harian",
         "generated_at": now.isoformat(),
         "benchmark": "IHSG",
         "benchmark_return_1m": round(benchmark_return, 2),
