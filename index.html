@@ -75,9 +75,12 @@ function load(){
  $('stBuy').textContent=fmt(db.filter(x=>x.sinyal==='BUY').length,0);$('stCheap').textContent=fmt(db.filter(x=>Number(x.mos)>=20).length,0);
  $('stScore').textContent=db.length?fmt(db.reduce((a,x)=>a+(+x.skor_ai||0),0)/db.length,1):'-';
  $('disclaimer').textContent=j.disclaimer||$('disclaimer').textContent;
+ $('sector').innerHTML='<option value="ALL">Semua sektor</option>';
  var sectors=Array.from(new Set(db.map(x=>x.sektor).filter(Boolean))).sort();
  sectors.forEach(function(s){var o=document.createElement('option');o.value=s;o.textContent=s;$('sector').appendChild(o);});
  draw();
+ $('status').textContent='DATA DIPERBARUI';
+ setTimeout(load,60000);
  }).catch(function(e){$('status').textContent='GAGAL MEMUAT';$('status').className='pill err';$('cards').innerHTML='<div class="empty">Data belum tersedia atau gagal dimuat.<br><small>'+esc(e.message)+'</small><br>Jalankan GitHub Actions untuk membuat data_screener.json.</div>';});
 }
 function drawMarket(j){
@@ -130,7 +133,7 @@ function draw(){
  var card=document.createElement('article');card.className='card';
  var sig=(s.sinyal||'HOLD').replace(/[^A-Z ]/g,'').replace(/ /g,'-');
  var ch=+s.perubahan_persen||0;
- card.innerHTML='<div class="ctop"><div><span class="ticker">'+esc(s.ticker)+'</span><span class="sig '+sig+'">'+esc(s.sinyal||'N/A')+'</span><div class="name">'+esc(s.nama||'')+' · '+esc(s.sektor||'BEI')+'</div></div><div><div class="price">'+rupiah(+s.harga)+'</div><div class="change '+(ch>=0?'up':'down')+'">'+(ch>=0?'+':'')+fmt(ch)+'%</div></div></div>'+
+ card.innerHTML='<div class="ctop"><div><span class="ticker">'+esc(s.ticker)+'</span><span class="sig '+sig+'">'+esc(s.sinyal||'N/A')+'</span><div class="name">'+esc(s.nama||'')+' · '+esc(s.sektor||'BEI')+'</div></div><div><div class="price">'+rupiah(+s.harga)+'</div><div class="change '+(ch>=0?'up':'down')+'">'+(ch>=0?'+':'')+fmt(ch)+'%</div><div class="muted" style="font-size:9px;text-align:right">'+esc(s.jenis_harga||'Harga harian')+' · '+esc(s.waktu_harga||'')+'</div></div></div>'+
  '<div class="flowrow"><div class="flowbadge acc"><span>AKUMULASI</span><b>'+fmt(s.accumulation_strength,0)+'</b></div><div class="flowbadge dis"><span>DISTRIBUSI</span><b>'+fmt(s.distribution_strength,0)+'</b></div></div><div class="levels"><div class="level"><small>SUPPORT</small><b class="up">'+rupiah(+s.support)+'</b></div><div class="level"><small>TARGET 1</small><b class="up">'+rupiah(+s.tp1)+'</b></div><div class="level"><small>TARGET 2</small><b class="up">'+rupiah(+s.tp2)+'</b></div></div><div class="scoreline"><b>Skor '+fmt(s.skor_ai,0)+'</b><div class="bar"><i style="width:'+Math.max(0,Math.min(100,+s.skor_ai||0))+'%"></i></div><small class="muted">Risiko '+fmt(s.skor_risiko,0)+'</small></div>'+
  '<div class="metrics"><div class="metric"><small>MoS</small><b class="'+((+s.mos||0)>=0?'up':'down')+'">'+fmt(s.mos)+'%</b></div><div class="metric"><small>RSI</small><b>'+fmt(s.rsi,1)+'</b></div><div class="metric"><small>PER / PBV</small><b>'+fmt(s.per)+' / '+fmt(s.pbv)+'</b></div><div class="metric"><small>CMF / VOL</small><b>'+fmt(s.cmf,2)+' / '+fmt(s.vol_ratio,1)+'x</b></div></div>'+
  '<div class="reason">'+esc(s.alasan_singkat||'Belum ada catatan analisis.')+'</div><div class="foot"><span>Harga wajar: '+rupiah(+s.harga_wajar)+'</span><span>Detail analisis →</span></div>';
