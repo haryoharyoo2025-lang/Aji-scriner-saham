@@ -60,15 +60,6 @@ input,select,button{font:inherit}input,select{width:100%;background:#0a1525;colo
 <div class="stat"><small>RATA-RATA SKOR</small><b id="stScore">—</b></div>
 </section>
 <section class="marketpanel"><div class="markethead"><div><h2>IHSG · Indeks Harga Saham Gabungan</h2><div class="marketprice" id="ihsgPrice">Memuat...</div><div class="marketmeta" id="ihsgMeta">Grafik harian · 180 sesi terakhir</div></div><span class="pill">PASAR INDONESIA</span></div><div class="marketchart"><canvas id="ihsgChart" width="1100" height="280"></canvas></div><div class="chartprice" id="ihsgRange"></div></section>
-<section class="whale-panel" id="whaleRadar">
- <div class="whale-head"><div><h2>🐋 RADAR IKAN PAUS</h2><div class="whale-sub">Pemindai indikasi Big Money &amp; Smart Money · estimasi berbasis volume-harga</div><div class="whale-sub" id="whaleUpdated">Memeriksa waktu pembaruan data...</div></div><span class="whale-count" id="whaleCount">Memuat sinyal</span></div>
- <div class="whale-grid">
-  <div class="whale-box"><h3>🐋 BIG MONEY · AKTIVITAS BESAR</h3><div id="whaleBig" class="whale-list"><div class="whale-empty">Memuat data radar...</div></div></div>
-  <div class="whale-box smart"><h3>🧠 SMART MONEY · AKUMULASI</h3><div id="whaleSmart" class="whale-list"><div class="whale-empty">Memuat data radar...</div></div></div>
-  <div class="whale-box exit"><h3>🚨 DISTRIBUSI / POTENSI EXIT</h3><div id="whaleExit" class="whale-list"><div class="whale-empty">Memuat data radar...</div></div></div>
- </div>
-</section>
-
 <section class="toolbar">
 <div class="controls">
 <input id="q" placeholder="Cari ticker atau nama emiten..." autocomplete="off">
@@ -92,7 +83,7 @@ input,select,button{font:inherit}input,select{width:100%;background:#0a1525;colo
 <div class="overlay" id="overlay"><div class="modal">
 <div class="mh"><div><h2 id="mTitle">Detail Saham</h2><p id="mSub"></p></div><button class="close" id="close">×</button></div>
 <div class="chartbox" id="chartbox"><div class="charttools"><button id="chartDaily" class="active" type="button">Harian</button> <button id="chartIntraday" type="button">Intraday</button> <button id="expandChart" type="button">⛶ Perbesar chart</button></div><div class="chartlegend"><span style="color:#fbbf24">— EMA20</span><span style="color:#34d399">-- TP2</span><span style="color:#fb7185">-- Stop loss</span><span style="color:#9fb4cc">Harga · skala kanan</span></div><canvas id="chart" width="900" height="340"></canvas></div>
-<div class="detailgrid" id="detailgrid"></div><div class="notes" id="mNotes"></div>
+<section class="whale-panel" id="whaleDetail"><div class="whale-head"><div><h2>🐋 RADAR IKAN PAUS</h2><div class="whale-sub">Deteksi aktivitas volume besar, akumulasi, dan distribusi untuk emiten ini.</div></div><span class="whale-count" id="whaleDetailStatus">Menganalisis</span></div><div class="whale-grid"><div class="whale-box"><h3>🐋 BIG MONEY</h3><div id="whaleDetailBig" class="whale-empty">-</div></div><div class="whale-box smart"><h3>🧠 SMART MONEY</h3><div id="whaleDetailSmart" class="whale-empty">-</div></div><div class="whale-box exit"><h3>🚨 DISTRIBUSI / EXIT</h3><div id="whaleDetailExit" class="whale-empty">-</div></div></div><div class="whale-sub" style="margin-top:9px">Indikator estimasi dari volume-harga, CMF, OBV, dan A/D Line; bukan data transaksi bandar atau broker secara langsung.</div></section><div class="detailgrid" id="detailgrid"></div><div class="notes" id="mNotes"></div>
 </div></div>
 <script>
 (function(){
@@ -137,7 +128,7 @@ function drawWhaleRadar(rows,lastUpdated,generatedAt){
 }
 function load(){
  fetch('./data_screener.json?refresh='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw Error('HTTP '+r.status);return r.json();}).then(function(j){
- db=Array.isArray(j.data)?j.data:[]; db.forEach(function(x){x._search=(String(x.ticker||'')+' '+String(x.nama||'')).toLowerCase();}); drawMarket(j); drawWhaleRadar(db,j.last_updated,j.generated_at); $('status').textContent='DATA TERSEDIA';$('status').style.color='var(--green)';
+ db=Array.isArray(j.data)?j.data:[]; db.forEach(function(x){x._search=(String(x.ticker||'')+' '+String(x.nama||'')).toLowerCase();}); drawMarket(j); $('status').textContent='DATA TERSEDIA';$('status').style.color='var(--green)';
  $('updated').textContent='Update: '+(j.last_updated||'Tidak diketahui');
  $('stTotal').textContent=fmt(db.length,0);$('stStrong').textContent=fmt(db.filter(x=>x.sinyal==='STRONG BUY').length,0);
  $('stBuy').textContent=fmt(db.filter(x=>x.sinyal==='BUY').length,0);$('stCheap').textContent=fmt(db.filter(x=>Number(x.mos)>=20).length,0);
@@ -210,9 +201,26 @@ function draw(){
  root.appendChild(frag);
 }
 function addDetail(label,value){var d=document.createElement('div');d.className='detail';var sm=document.createElement('small');sm.textContent=label;var b=document.createElement('b');b.textContent=value;d.append(sm,b);$('detailgrid').appendChild(d);}
+function renderWhaleDetail(s){
+ var strength=function(v){return Math.max(0,Math.min(100,Number(v)||0));};
+ var signal=String(s.flow_signal||'BELUM TERKONFIRMASI');
+ var volume=Number(s.vol_ratio)||0,acc=strength(s.accumulation_strength),dist=strength(s.distribution_strength);
+ function set(id,title,score,detail){
+  var el=$(id);el.textContent='';
+  var strong=document.createElement('b');strong.textContent=title;
+  var track=document.createElement('div');track.className='whale-track';
+  var bar=document.createElement('i');bar.style.width=score+'%';track.appendChild(bar);
+  var meta=document.createElement('div');meta.className='whale-meta';meta.textContent=detail;
+  el.append(strong,track,meta);
+ }
+ $('whaleDetailStatus').textContent=signal;
+ set('whaleDetailBig',volume>=1.2?'AKTIVITAS VOLUME BESAR':'Belum terdeteksi',volume>=1.2?Math.min(100,volume/3*100):0,'Volume '+fmt(volume,2)+'× rata-rata 20 hari · perubahan harga '+(Number(s.perubahan_persen)>=0?'+':'')+fmt(s.perubahan_persen)+'%');
+ set('whaleDetailSmart',/^AKUMULASI/.test(signal)?'Indikasi akumulasi':'Belum ada sinyal akumulasi',acc,'Kekuatan '+fmt(acc,0)+'/100 · CMF '+fmt(s.cmf,3)+' · OBV '+(s.obv_trend||'-')+' · A/D '+(s.ad_trend||'-'));
+ set('whaleDetailExit',/^DISTRIBUSI/.test(signal)?'Waspada distribusi':'Belum ada sinyal distribusi',dist,'Kekuatan '+fmt(dist,0)+'/100 · Tren CMF '+(s.cmf_trend||'-')+' · Perubahan OBV 20 hari '+fmt(s.obv_change_20d)+'%');
+}
 function show(s){
  current=s;$('mTitle').textContent=s.ticker+' · '+rupiah(+s.harga);$('mSub').textContent=(s.nama||'')+' · '+(s.sektor||'BEI')+' · '+(s.sinyal||'');
- $('detailgrid').textContent='';
+ $('detailgrid').textContent='';renderWhaleDetail(s);
  [['Skor total',fmt(s.skor_ai)+'/100'],['Skor teknikal',fmt(s.skor_teknikal)+'/100'],['Skor fundamental',fmt(s.skor_fundamental)+'/100'],['Skor valuasi',fmt(s.skor_valuasi)+'/100'],['Risiko',fmt(s.skor_risiko)+'/100'],['Harga wajar',rupiah(+s.harga_wajar)],['Margin of Safety',fmt(s.mos)+'%'],['Metode nilai wajar',s.metode_harga_wajar||'-'],['PER / Forward PER',fmt(s.per)+' / '+fmt(s.forward_per)],['PBV',fmt(s.pbv)+'x'],['EPS / BVPS',fmt(s.eps)+' / '+fmt(s.bvps)],['ROE / ROA',fmt(s.roe)+'% / '+fmt(s.roa)+'%'],['Margin laba',fmt(s.profit_margin)+'%'],['Pertumbuhan laba',fmt(s.earnings_growth)+'%'],['Utang / Ekuitas',fmt(s.debt_to_equity)],['Current ratio',fmt(s.current_ratio)],['Dividen yield',fmt(s.dividend_yield)+'%'],['EMA20 / EMA50',fmt(s.ema20)+' / '+fmt(s.ema50)],['EMA200',fmt(s.ema200)],['MACD',s.macd||'-'],['ADX',fmt(s.adx)],['Stochastic',fmt(s.stochastic)],['CMF',fmt(s.cmf,3)],['OBV',s.obv_trend||'-'],['A/D Line',s.ad_trend||'-'],['Perubahan OBV 20 hari',fmt(s.obv_change_20d)+'%'],['Perubahan A/D 20 hari',fmt(s.ad_change_20d)+'%'],['Aliran dana',s.flow_signal||'Belum tersedia'],['Kekuatan akumulasi / distribusi',fmt(s.accumulation_strength,0)+'/100 · '+fmt(s.distribution_strength,0)+'/100'],['Skor dasar akumulasi / distribusi',fmt(s.accumulation_score,0)+' / '+fmt(s.distribution_score,0)],['Tren CMF',s.cmf_trend||'-'],['Return 1 bulan',fmt(s.return_1m)+'%'],['Relatif vs IHSG',fmt(s.relative_strength_1m)+'%'],['Volatilitas tahunan',fmt(s.volatilitas_tahunan)+'%'],['ATR',fmt(s.atr)+' ('+fmt(s.atr_pct)+'%)'],['Support / Resistance 20 sesi',rupiah(+s.support)+' / '+rupiah(+s.resistance)],['Support / Resistance 60 sesi',rupiah(+s.support_60)+' / '+rupiah(+s.resistance_60)],['Take profit 1 / 2',rupiah(+s.tp1)+' / '+rupiah(+s.tp2)],['Stop loss',rupiah(+s.sl)],['Stop ATR / Support',rupiah(+s.sl_atr)+' / '+rupiah(+s.sl_support)],['Risk / Reward ke TP2',fmt(s.risk_reward)+'R']].forEach(function(x){addDetail(x[0],x[1]);});
  var flags=(s.risk_flags||[]).join('; ')||'Tidak ada flag risiko utama yang terdeteksi';
  $('mNotes').textContent=(s.analisa_lengkap||'')+' Risiko: '+flags+'. Harga wajar merupakan estimasi sederhana dan bukan target harga yang dijamin.';
