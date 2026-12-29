@@ -60,6 +60,15 @@ input,select,button{font:inherit}input,select{width:100%;background:#0a1525;colo
 <div class="stat"><small>RATA-RATA SKOR</small><b id="stScore">—</b></div>
 </section>
 <section class="marketpanel"><div class="markethead"><div><h2>IHSG · Indeks Harga Saham Gabungan</h2><div class="marketprice" id="ihsgPrice">Memuat...</div><div class="marketmeta" id="ihsgMeta">Grafik harian · 180 sesi terakhir</div></div><span class="pill">PASAR INDONESIA</span></div><div class="marketchart"><canvas id="ihsgChart" width="1100" height="280"></canvas></div><div class="chartprice" id="ihsgRange"></div></section>
+<section class="whale-panel" id="whaleRadar">
+ <div class="whale-head"><div><h2>🐋 RADAR IKAN PAUS</h2><div class="whale-sub">Pemindai indikasi Big Money &amp; Smart Money · estimasi berbasis volume-harga</div><div class="whale-sub" id="whaleUpdated">Memeriksa waktu pembaruan data...</div></div><span class="whale-count" id="whaleCount">Memuat sinyal</span></div>
+ <div class="whale-grid">
+  <div class="whale-box"><h3>🐋 BIG MONEY · AKTIVITAS BESAR</h3><div id="whaleBig" class="whale-list"><div class="whale-empty">Memuat data radar...</div></div></div>
+  <div class="whale-box smart"><h3>🧠 SMART MONEY · AKUMULASI</h3><div id="whaleSmart" class="whale-list"><div class="whale-empty">Memuat data radar...</div></div></div>
+  <div class="whale-box exit"><h3>🚨 DISTRIBUSI / POTENSI EXIT</h3><div id="whaleExit" class="whale-list"><div class="whale-empty">Memuat data radar...</div></div></div>
+ </div>
+</section>
+
 <section class="toolbar">
 <div class="controls">
 <input id="q" placeholder="Cari ticker atau nama emiten..." autocomplete="off">
@@ -73,14 +82,7 @@ input,select,button{font:inherit}input,select{width:100%;background:#0a1525;colo
 </div>
 <div class="actions"><button id="installApp" class="primary" hidden>Pasang aplikasi</button><button id="export">Unduh CSV</button><button id="reset">Reset filter</button><span class="range">Skor minimum <input id="minScore" type="range" min="0" max="95" value="0"><b id="minScoreVal">0</b></span></div>
 </section>
-<section class="whale-panel" id="whaleRadar">
- <div class="whale-head"><div><h2>🐋 RADAR IKAN PAUS</h2><div class="whale-sub">Pemindai indikasi Big Money &amp; Smart Money · estimasi berbasis volume-harga</div><div class="whale-sub" id="whaleUpdated">Memeriksa waktu pembaruan data...</div></div><span class="whale-count" id="whaleCount">Memuat sinyal</span></div>
- <div class="whale-grid">
-  <div class="whale-box"><h3>🐋 BIG MONEY · AKTIVITAS BESAR</h3><div id="whaleBig" class="whale-list"><div class="whale-empty">Memuat data radar...</div></div></div>
-  <div class="whale-box smart"><h3>🧠 SMART MONEY · AKUMULASI</h3><div id="whaleSmart" class="whale-list"><div class="whale-empty">Memuat data radar...</div></div></div>
-  <div class="whale-box exit"><h3>🚨 DISTRIBUSI / POTENSI EXIT</h3><div id="whaleExit" class="whale-list"><div class="whale-empty">Memuat data radar...</div></div></div>
- </div>
-</section>
+
 
 <div class="sectionhead"><h2>Radar Saham</h2><span class="count" id="count">Menunggu data</span></div>
 <div id="cards" class="cards"><div class="loading">Mengambil data screener...</div></div>
