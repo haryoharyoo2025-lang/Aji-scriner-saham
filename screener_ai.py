@@ -211,6 +211,74 @@ def technical_analysis(df, benchmark_return=0.0):
     }
 
 
+def calculate_fair_value(data):
+    """
+    Estimasi konservatif berbasis median PER, PBV, dan Graham.
+    debt_to_equity mengikuti format Yahoo Finance: angka persen (150 = 150%).
+    Nilai 0 berarti data tidak cukup; bukan berarti saham bernilai nol.
+    """
+    sector = str(data.get("sektor") or "").lower()
+    eps = safe_num(data.get("eps"))
+    bvps = safe_num(data.get("bvps"))
+    roe = safe_num(data.get("roe"))
+    debt = safe_num(data.get("debt_to_equity"))
+
+    is_financial = any(x in sector for x in ("financial", "bank"))
+    is_cyclical = any(x in sector for x in ("energy", "basic materials", "materials", "mining"))
+    is_property = any(x in sector for x in ("real estate", "properties", "property"))
+
+    if is_financial:
+        target_per, max_pbv, pbv_floor = 11.0, 2.0, 0.5
+    elif is_cyclical:
+        target_per, max_pbv, pbv_floor = 8.0, 1.5, 0.5
+    elif is_property:
+        target_per, max_pbv, pbv_floor = 9.0, 1.2, 0.5
+    else:
+        target_per, max_pbv, pbv_floor = 13.0, 2.5, 0.6
+
+    candidates = []
+    graham = 0.0
+    pe_fair = 0.0
+    pbv_fair = 0.0
+
+    # PER hanya digunakan saat EPS positif. Hindari PER negatif/tidak bermakna.
+    if eps > 0:
+        pe_fair = eps * target_per
+        candidates.append(pe_fair)
+
+    # PBV berbasis ROE; jika ROE tidak tersedia, gunakan kelipatan konservatif.
+    if bvps > 0:
+        roe_multiple = roe / 10.0 if roe > 0 else pbv_floor
+        pbv_multiple = min(max(roe_multiple, pbv_floor), max_pbv)
+        pbv_fair = bvps * pbv_multiple
+        candidates.append(pbv_fair)
+
+    # Graham tidak dipakai untuk bank/lembaga keuangan.
+    if not is_financial and eps > 0 and bvps > 0:
+        graham = math.sqrt(22.5 * eps * bvps)
+        candidates.append(graham)
+
+    if not candidates:
+        return 0.0, 0.0, 0.0, 0.0, "Data EPS/BVPS tidak cukup"
+
+    fair = float(np.median(candidates))
+
+    # Utang Yahoo dalam persen. Penalti hanya untuk non-keuangan.
+    if not is_financial:
+        if debt > 250:
+            fair *= 0.75
+        elif debt > 150:
+            fair *= 0.85
+
+    method_parts = ["PER sektor" if pe_fair else None,
+                    "PBV berbasis ROE" if pbv_fair else None,
+                    "Graham" if graham else None]
+    method = "Median " + ", ".join(x for x in method_parts if x)
+    if not is_financial and debt > 150:
+        method += " · diskon utang"
+    return fair, graham, pe_fair, pbv_fair, method
+
+
 def fetch_fundamentals(code):
     try:
         info = yf.Ticker(f"{code}.JK").get_info()
@@ -233,12 +301,11 @@ def fetch_fundamentals(code):
         earnings_growth = pct("earningsGrowth")
         dividend_yield = pct("dividendYield")
         market_cap = safe_num(info.get("marketCap"))
-        graham = math.sqrt(22.5 * eps * bvps) if eps > 0 and bvps > 0 else 0
-        pe_fair = eps * 15 if eps > 0 else 0
-        pbv_multiple = 1.5 if roe < 10 else (2.0 if roe < 15 else 2.5)
-        pbv_fair = bvps * pbv_multiple if bvps > 0 else 0
-        candidates = [v for v in (graham, pe_fair, pbv_fair) if v > 0 and math.isfinite(v)]
-        fair = float(np.median(candidates)) if candidates else 0
+        fair, graham, pe_fair, pbv_fair, fair_method = calculate_fair_value({
+            "sektor": info.get("sector") or info.get("industry") or "",
+            "eps": eps, "bvps": bvps, "roe": roe,
+            "debt_to_equity": debt_equity, "profit_margin": margin
+        })
         return {
             "nama": info.get("shortName") or info.get("longName") or code,
             "sektor": info.get("sector") or info.get("industry") or "Tidak tersedia",
@@ -251,7 +318,7 @@ def fetch_fundamentals(code):
             "dividend_yield": dividend_yield,
             "graham_value": round(graham, 2), "pe_value": round(pe_fair, 2),
             "pbv_value": round(pbv_fair, 2), "harga_wajar": round(fair, 2),
-            "metode_harga_wajar": "Median Graham, PER 15x, PBV berbasis ROE" if candidates else "Data tidak cukup"
+            "metode_harga_wajar": fair_method
         }
     except Exception as exc:
         LOG.debug("Fundamental %s gagal: %s", code, exc)
