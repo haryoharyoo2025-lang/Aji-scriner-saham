@@ -45,5 +45,5 @@ jobs:
         run: |
           git config user.name "Screener Bot"
           git config user.email "bot@github.com"
-          git add data_screener.json
+          git add data_screener.json fundamental_cache.json
           git diff --cached --quiet || (git commit -m "Auto-update screener data" && git pull --rebase -X theirs origin main && git push)
