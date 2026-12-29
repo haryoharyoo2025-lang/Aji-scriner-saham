@@ -4,6 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#08111f">
+<meta name="description" content="AJI Screener BEI — riset saham Indonesia dengan analisis teknikal, fundamental, valuasi, dan risiko.">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Aji Screener Saham | BEI Intelligence</title>
 <style>
 :root{--bg:#08111f;--panel:#101c2e;--panel2:#142238;--line:#24364d;--muted:#8da2bc;--text:#e8f0fb;--cyan:#38bdf8;--green:#34d399;--red:#fb7185;--amber:#fbbf24}
@@ -46,7 +51,7 @@ input,select,button{font:inherit}input,select{width:100%;background:#0a1525;colo
 <div class="filters">
 <button class="active" data-filter="all">Semua</button><button data-filter="watch">Watchlist ★</button><button data-filter="cheap">Diskon ≥20%</button><button data-filter="rsi">RSI Oversold</button><button data-filter="trend">Uptrend EMA</button><button data-filter="accum">Akumulasi</button><button data-filter="distrib">Distribusi</button><button data-filter="growth">Growth positif</button>
 </div>
-<div class="actions"><button id="export">Unduh CSV</button><button id="reset">Reset filter</button><span class="range">Skor minimum <input id="minScore" type="range" min="0" max="95" value="0"><b id="minScoreVal">0</b></span></div>
+<div class="actions"><button id="installApp" class="primary" hidden>Pasang aplikasi</button><button id="export">Unduh CSV</button><button id="reset">Reset filter</button><span class="range">Skor minimum <input id="minScore" type="range" min="0" max="95" value="0"><b id="minScoreVal">0</b></span></div>
 </section>
 <div class="sectionhead"><h2>Radar Saham</h2><span class="count" id="count">Menunggu data</span></div>
 <div id="cards" class="cards"><div class="loading">Mengambil data screener...</div></div>
@@ -187,6 +192,21 @@ $('chartIntraday').addEventListener('click',function(){chartMode='intraday';if(c
 $('expandChart').addEventListener('click',function(){var box=$('chartbox');box.classList.toggle('expanded');this.textContent=box.classList.contains('expanded')?'⤢ Kembalikan chart':'⛶ Perbesar chart';if(current)paint(current);});
 $('overlay').addEventListener('click',function(e){if(e.target===$('overlay'))$('overlay').style.display='none';});
 document.addEventListener('keydown',function(e){if(e.key==='Escape')$('overlay').style.display='none';});
+
+// PWA: pemasangan dari browser yang mendukung.
+var deferredInstallPrompt=null;
+var installButton=$('installApp');
+window.addEventListener('beforeinstallprompt',function(event){
+ event.preventDefault();deferredInstallPrompt=event;installButton.hidden=false;
+});
+installButton.addEventListener('click',async function(){
+ if(!deferredInstallPrompt){alert('Buka menu Chrome (⋮), lalu pilih Tambahkan ke layar utama atau Instal aplikasi.');return;}
+ deferredInstallPrompt.prompt();await deferredInstallPrompt.userChoice;
+ deferredInstallPrompt=null;installButton.hidden=true;
+});
+window.addEventListener('appinstalled',function(){installButton.hidden=true;});
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('./sw.js').catch(function(err){console.warn('Service worker:',err);});});}
+
 load();
 })();
 </script>
