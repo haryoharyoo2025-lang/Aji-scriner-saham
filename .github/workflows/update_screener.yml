@@ -8,6 +8,9 @@ on:
   schedule:
     # GitHub Actions uses UTC; this covers the Indonesian market session.
     - cron: '*/5 2-9 * * 1-5'
+    # Finalisasi harga penutupan setelah data harian tersedia (WIB 17:30 dan 18:00).
+    - cron: '30 10 * * 1-5'
+    - cron: '0 11 * * 1-5'
   workflow_dispatch:
 
 permissions:
@@ -20,6 +23,8 @@ concurrency:
 jobs:
   run-screener:
     runs-on: ubuntu-latest
+    env:
+      AJI_EOD_MODE: ${{ (github.event.schedule == '30 10 * * 1-5' || github.event.schedule == '0 11 * * 1-5') && '1' || '0' }}
     timeout-minutes: 45
     steps:
       - name: Checkout repository
