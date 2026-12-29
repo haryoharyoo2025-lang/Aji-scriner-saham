@@ -1,4 +1,4 @@
-const CACHE_NAME = "aji-screener-shell-v1";
+const CACHE_NAME = "aji-screener-shell-v2";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icons/icon.svg", "./aji-profile.webp"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(SHELL)).then(() => self.skipWaiting()));
