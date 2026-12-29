@@ -37,7 +37,7 @@ input,select,button{font:inherit}input,select{width:100%;background:#0a1525;colo
 .whale-box{background:#081827;border:1px solid #29445e;border-radius:13px;padding:12px;min-width:0}
 .whale-box h3{margin:0 0 10px;font-size:14px;color:#4dd5a7}
 .whale-box.smart h3{color:#7dd3fc}.whale-box.exit h3{color:#fb8ba0}
-.whale-row{display:grid;grid-template-columns:58px minmax(0,1fr);gap:9px;align-items:center;padding:10px 0;border-bottom:1px solid #20364a;min-width:0}
+.whale-row{cursor:pointer;}.whale-row:focus{outline:2px solid #38bdf8;outline-offset:2px;border-radius:7px}.whale-row{display:grid;grid-template-columns:58px minmax(0,1fr);gap:9px;align-items:center;padding:10px 0;border-bottom:1px solid #20364a;min-width:0}
 .whale-row:last-child{border-bottom:0;padding-bottom:2px}.whale-ticker{font-weight:850;font-size:15px;color:#e2f1fb;overflow-wrap:anywhere}
 .whale-main{min-width:0}.whale-name{font-size:12px;color:#a8bad0;white-space:normal;overflow-wrap:anywhere;line-height:1.35}
 .whale-track{height:7px;border-radius:10px;background:#26394d;overflow:hidden;margin-top:7px}.whale-track i{display:block;height:100%;border-radius:10px;background:linear-gradient(90deg,#0ea5e9,#34d399)}
@@ -74,7 +74,7 @@ input,select,button{font:inherit}input,select{width:100%;background:#0a1525;colo
 <div class="actions"><button id="installApp" class="primary" hidden>Pasang aplikasi</button><button id="export">Unduh CSV</button><button id="reset">Reset filter</button><span class="range">Skor minimum <input id="minScore" type="range" min="0" max="95" value="0"><b id="minScoreVal">0</b></span></div>
 </section>
 <section class="whale-panel" id="whaleRadar">
- <div class="whale-head"><div><h2>🐋 RADAR IKAN PAUS</h2><div class="whale-sub">Pemindai indikasi Big Money &amp; Smart Money · estimasi berbasis volume-harga</div></div><span class="whale-count" id="whaleCount">Memuat sinyal</span></div>
+ <div class="whale-head"><div><h2>🐋 RADAR IKAN PAUS</h2><div class="whale-sub">Pemindai indikasi Big Money &amp; Smart Money · estimasi berbasis volume-harga</div><div class="whale-sub" id="whaleUpdated">Memeriksa waktu pembaruan data...</div></div><span class="whale-count" id="whaleCount">Memuat sinyal</span></div>
  <div class="whale-grid">
   <div class="whale-box"><h3>🐋 BIG MONEY · AKTIVITAS BESAR</h3><div id="whaleBig" class="whale-list"><div class="whale-empty">Memuat data radar...</div></div></div>
   <div class="whale-box smart"><h3>🧠 SMART MONEY · AKUMULASI</h3><div id="whaleSmart" class="whale-list"><div class="whale-empty">Memuat data radar...</div></div></div>
@@ -102,30 +102,40 @@ var fmt=function(v,d){return Number.isFinite(Number(v))?Number(v).toLocaleString
 var rupiah=function(v){return v>0?'Rp '+fmt(v,0):'-';};
 var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});};
 
-function drawWhaleRadar(rows){
+function drawWhaleRadar(rows,lastUpdated,generatedAt){
  var valid=(rows||[]).filter(function(x){return x&&x.ticker;});
- var top=function(list,score){return list.slice().sort(function(a,b){return score(b)-score(a);}).slice(0,5);};
  var strength=function(x,key){return Math.max(0,Math.min(100,Number(x[key])||0));};
- var big=top(valid,function(x){return Math.max(strength(x,'accumulation_strength'),Number(x.vol_ratio||0)*18)+Math.max(0,Number(x.perubahan_persen)||0)*1.5;});
- var smart=top(valid,function(x){return strength(x,'accumulation_strength')+(Number(x.cmf)||0)*18+(Number(x.obv_change_20d)||0)*.35;}).filter(function(x){return strength(x,'accumulation_strength')>0;});
- var exits=top(valid,function(x){return strength(x,'distribution_strength')+(Number(x.distribution_score)||0)*8;}).filter(function(x){return strength(x,'distribution_strength')>0;});
- $('whaleCount').textContent=valid.length+' EMITEN DIPINDAI';
+ var top=function(list,score){return list.slice().sort(function(a,b){return score(b)-score(a);}).slice(0,10);};
+ var big=top(valid.filter(function(x){return Number(x.vol_ratio)>=1.2;}),function(x){
+  return Number(x.vol_ratio||0)*12+strength(x,'accumulation_strength')*.45+Math.max(0,Number(x.perubahan_persen)||0)*.35;
+ });
+ var smart=top(valid.filter(function(x){return /^AKUMULASI/.test(String(x.flow_signal||''))&&strength(x,'accumulation_strength')>=46;}),function(x){
+  return strength(x,'accumulation_strength')*.55+Math.max(0,Math.min(100,(Number(x.cmf)||0)*100))*.25+Math.max(0,Math.min(100,Number(x.obv_change_20d)||0))*.20;
+ });
+ var exits=top(valid.filter(function(x){return /^DISTRIBUSI/.test(String(x.flow_signal||''))&&strength(x,'distribution_strength')>=46;}),function(x){
+  return strength(x,'distribution_strength')*.55+Math.max(0,Math.min(100,-(Number(x.cmf)||0)*100))*.25+Math.max(0,Math.min(100,-(Number(x.obv_change_20d)||0)))*.20;
+ });
+ $('whaleCount').textContent='10 TERATAS · '+fmt(valid.length,0)+' EMITEN';
+ $('whaleUpdated').textContent='Data screener: '+(lastUpdated||'waktu pembaruan tidak tersedia');
  function render(id,list,key,kind){
-  var el=$(id);if(!list.length){el.innerHTML='<div class="whale-empty">Belum ada sinyal '+kind.toLowerCase()+' yang memenuhi kriteria.</div>';return;}
-  el.innerHTML=list.map(function(x){
-   var pct=strength(x,key),label=kind==='Distribusi'?(x.flow_signal||'Indikasi distribusi'):(x.flow_signal||kind);
-   var name=esc(x.nama||x.ticker);
-   return '<div class="whale-row"><div class="whale-ticker">'+esc(x.ticker)+'</div><div class="whale-main"><div class="whale-name">'+name+' · '+esc(label)+'</div><div class="whale-track"><i style="width:'+pct+'%"></i></div><div class="whale-meta">Kekuatan '+fmt(pct,0)+'% · Volume '+fmt(Number(x.vol_ratio)||0,2)+'× · '+(Number(x.perubahan_persen)>=0?'+':'')+fmt(Number(x.perubahan_persen)||0,2)+'%</div></div></div>';
-  }).join('');
+  var el=$(id);el.textContent='';
+  if(!list.length){el.innerHTML='<div class="whale-empty">Belum ada sinyal '+kind.toLowerCase()+' yang memenuhi kriteria pada pembaruan ini.</div>';return;}
+  list.forEach(function(x){
+   var pct=strength(x,key),label=x.flow_signal||kind;
+   var row=document.createElement('div');row.className='whale-row';row.setAttribute('role','button');row.setAttribute('tabindex','0');row.setAttribute('aria-label','Buka analisis '+x.ticker);
+   row.innerHTML='<div class="whale-ticker">'+esc(x.ticker)+'</div><div class="whale-main"><div class="whale-name">'+esc(x.nama||x.ticker)+' · '+esc(label)+'</div><div class="whale-track"><i style="width:'+pct+'%"></i></div><div class="whale-meta">Kekuatan '+fmt(pct,0)+'% · Volume '+fmt(Number(x.vol_ratio)||0,2)+'× · '+(Number(x.perubahan_persen)>=0?'+':'')+fmt(Number(x.perubahan_persen)||0,2)+'%</div></div>';
+   row.addEventListener('click',function(){show(x);});
+   row.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();show(x);}});
+   el.appendChild(row);
+  });
  }
  render('whaleBig',big,'accumulation_strength','Big Money');
  render('whaleSmart',smart,'accumulation_strength','Smart Money');
  render('whaleExit',exits,'distribution_strength','Distribusi');
 }
-
 function load(){
  fetch('./data_screener.json?refresh='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw Error('HTTP '+r.status);return r.json();}).then(function(j){
- db=Array.isArray(j.data)?j.data:[]; db.forEach(function(x){x._search=(String(x.ticker||'')+' '+String(x.nama||'')).toLowerCase();}); drawMarket(j); drawWhaleRadar(db); $('status').textContent='DATA TERSEDIA';$('status').style.color='var(--green)';
+ db=Array.isArray(j.data)?j.data:[]; db.forEach(function(x){x._search=(String(x.ticker||'')+' '+String(x.nama||'')).toLowerCase();}); drawMarket(j); drawWhaleRadar(db,j.last_updated,j.generated_at); $('status').textContent='DATA TERSEDIA';$('status').style.color='var(--green)';
  $('updated').textContent='Update: '+(j.last_updated||'Tidak diketahui');
  $('stTotal').textContent=fmt(db.length,0);$('stStrong').textContent=fmt(db.filter(x=>x.sinyal==='STRONG BUY').length,0);
  $('stBuy').textContent=fmt(db.filter(x=>x.sinyal==='BUY').length,0);$('stCheap').textContent=fmt(db.filter(x=>Number(x.mos)>=20).length,0);
