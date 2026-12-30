@@ -60,6 +60,17 @@ input,select,button{font:inherit}input,select{width:100%;background:#0a1525;colo
 #overlay{z-index:45}
 @media(max-width:420px){.technical-entry{padding:13px;gap:10px}.technical-entry-icon{width:46px;height:46px;flex-basis:46px;font-size:26px}.technical-entry-copy b{font-size:14px}.technical-entry-arrow{font-size:10px}.technical-content{padding:14px 12px 32px}.technical-category{padding:18px 16px}.technical-category b{font-size:15px}.technical-category p{font-size:12px}}
 
+
+/* Visible screened issuer previews */
+.technical-category{cursor:default}
+.technical-preview{margin-top:16px;border-top:1px solid #303b42;padding-top:7px}
+.technical-preview-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid #252b2f;font-size:11px;color:#aeb8bd}
+.technical-preview-row span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.technical-preview-row strong{white-space:nowrap;color:#55d6ad;font-size:11px}
+.technical-preview-empty{margin-top:14px;color:#929292;font-size:12px}
+.technical-view-all{margin-top:13px;padding:9px 12px;background:#12334a;border:1px solid #245c79;border-radius:7px;color:#7dd3fc;font-size:12px;font-weight:700}
+.technical-stock{cursor:pointer}.technical-stock small+small{margin-top:5px}
+
 </style>
 </head>
 <body>
@@ -209,10 +220,27 @@ function renderTechnical(lastUpdated){
  el.textContent='';
  defs.forEach(function(def,index){
   var matches=db.filter(def.filter).sort(function(a,b){return (Number(b.skor_teknikal)||0)-(Number(a.skor_teknikal)||0);});
-  var card=document.createElement('button');card.type='button';card.className='technical-category';
-  card.innerHTML='<b>'+esc(def.name)+'</b><p>'+esc(def.desc)+'</p><div class="technical-tags"><span>'+fmt(matches.length,0)+' Stocks</span><span>'+fmt(def.metrics,0)+' Metrics</span></div>';
-  card.addEventListener('click',function(){openTechnicalCategory(def,matches);});
-  el.appendChild(card);
+  var card=document.createElement('article');card.className='technical-category';
+  var title=document.createElement('b');title.textContent=def.name;card.appendChild(title);
+  var desc=document.createElement('p');desc.textContent=def.desc;card.appendChild(desc);
+  var tags=document.createElement('div');tags.className='technical-tags';
+  var count=document.createElement('span');count.textContent=fmt(matches.length,0)+' Stocks';tags.appendChild(count);
+  var metrics=document.createElement('span');metrics.textContent=fmt(def.metrics,0)+' Metrics';tags.appendChild(metrics);card.appendChild(tags);
+  if(matches.length){
+   var preview=document.createElement('div');preview.className='technical-preview';
+   matches.slice(0,5).forEach(function(x){
+    var item=document.createElement('div');item.className='technical-preview-row';
+    var left=document.createElement('span');left.textContent=x.ticker+' · '+(x.nama||x.ticker);
+    var right=document.createElement('strong');right.textContent='Skor '+fmt(x.skor_teknikal,0);
+    item.appendChild(left);item.appendChild(right);preview.appendChild(item);
+   });
+   card.appendChild(preview);
+  }else{
+   var empty=document.createElement('div');empty.className='technical-preview-empty';empty.textContent='Belum ada emiten yang lolos kriteria ini.';card.appendChild(empty);
+  }
+  var action=document.createElement('button');action.type='button';action.className='technical-view-all';action.textContent='Lihat semua '+fmt(matches.length,0)+' emiten →';
+  action.addEventListener('click',function(){openTechnicalCategory(def,matches);});
+  card.appendChild(action);el.appendChild(card);
  });
 }
 function openTechnicalCategory(def,matches){
@@ -223,7 +251,7 @@ function openTechnicalCategory(def,matches){
  if(!matches.length){list.innerHTML='<div class="technical-empty">Belum ada emiten yang memenuhi kriteria pada data terbaru.</div>';return;}
  matches.forEach(function(x){
   var row=document.createElement('button');row.type='button';row.className='technical-stock';
-  row.innerHTML='<span><b>'+esc(x.ticker)+'</b><small>'+esc(x.nama||x.ticker)+' · '+esc(x.sektor||'BEI')+'</small></span><strong>'+rupiah(Number(x.harga))+'<small>Skor teknikal '+fmt(x.skor_teknikal,0)+'/100</small></strong>';
+  row.innerHTML='<span><b>'+esc(x.ticker)+'</b><small>'+esc(x.nama||x.ticker)+' · '+esc(x.sektor||'BEI')+'</small><small>Perubahan '+fmt(x.perubahan_persen,2)+'% · RSI '+fmt(x.rsi,1)+' · Volume '+fmt(x.vol_ratio,2)+'×</small></span><strong>'+rupiah(Number(x.harga))+'<small>Skor teknikal '+fmt(x.skor_teknikal,0)+'/100</small></strong>';
   row.addEventListener('click',function(){show(x);});
   list.appendChild(row);
  });
