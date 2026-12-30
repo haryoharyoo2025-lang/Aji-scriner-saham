@@ -95,7 +95,9 @@ def technical_analysis(df, benchmark_return=0.0):
     adx, plus_di, minus_di = safe_num(adx_s.iloc[-1]), safe_num(plus_di_s.iloc[-1]), safe_num(minus_di_s.iloc[-1])
     cmf_s, multiplier = money_flow(close, high, low, volume)
     cmf = safe_num(cmf_s.iloc[-1])
-    avg_vol = safe_num(volume.tail(20).mean())
+    # Bandingkan volume sesi terakhir dengan 20 sesi SEBELUMNYA.
+    # Jangan masukkan volume sesi berjalan ke dalam rata-rata pembanding.
+    avg_vol = safe_num(volume.iloc[:-1].tail(20).mean()) if len(volume) >= 21 else 0
     vol_ratio = safe_num(volume.iloc[-1] / avg_vol) if avg_vol > 0 else 0
     change_1d = (price / safe_num(close.iloc[-2]) - 1) * 100 if len(close) > 1 and safe_num(close.iloc[-2]) else 0
     obv = (np.sign(close.diff()).fillna(0) * volume).cumsum()
@@ -191,7 +193,10 @@ def technical_analysis(df, benchmark_return=0.0):
         "return_1m": round(change_1m, 2), "return_3m": round(change_3m, 2),
         "relative_strength_1m": round(rs_1m, 2),
         "ema20": round(safe_num(ema20s.iloc[-1]), 2), "ema50": round(safe_num(ema50s.iloc[-1]), 2),
-        "ema200": round(safe_num(ema200s.iloc[-1]), 2),
+        "ema200": round(safe_num(ema200s.iloc[-1]), 2) if len(close) >= 200 else 0,
+        "ema200_valid": bool(len(close) >= 200),
+        "jumlah_sesi_harian": int(len(close)),
+        "tanggal_data_teknikal": pd.Timestamp(df.index[-1]).strftime("%Y-%m-%d"),
         "rsi": round(rsi, 1), "macd": "Bullish" if macd_hist > 0 else "Bearish",
         "macd_hist": round(macd_hist, 4), "bb_upper": round(upper, 2), "bb_lower": round(lower, 2),
         "bb": f"{lower:,.0f} - {upper:,.0f}", "adx": round(adx, 1),
@@ -492,6 +497,9 @@ def process_all():
         benchmark_candles = []
 
     technical_rows = []
+    now_wib = dt.datetime.now(dt.timezone.utc).astimezone(
+        dt.timezone(dt.timedelta(hours=7))
+    )
     for start in range(0, len(symbols), BATCH_SIZE):
         batch = symbols[start:start + BATCH_SIZE]
         try:
@@ -509,6 +517,17 @@ def process_all():
 
         for code in batch:
             frame = get_download_frame(bulk, f"{code}.JK")
+            if len(frame) < 60:
+                continue
+            # Sebelum penutupan, candle harian hari ini masih berjalan.
+            # Keluarkan agar EMA/RSI/MACD/MA dan sinyal harian hanya memakai
+            # candle harian yang sudah selesai.
+            last_daily_day = pd.Timestamp(frame.index[-1])
+            if last_daily_day.tzinfo is not None:
+                last_daily_day = last_daily_day.tz_convert("Asia/Jakarta")
+            if (last_daily_day.date() == now_wib.date()
+                    and now_wib.time() < dt.time(16, 15)):
+                frame = frame.iloc[:-1]
             if len(frame) < 60:
                 continue
             try:
@@ -567,16 +586,18 @@ def process_all():
                         daily_days.append(daily_day)
                     prior_daily = [i for i, day in enumerate(daily_days) if day < quote_day]
                     previous_close = safe_num(frame["Close"].iloc[prior_daily[-1]]) if prior_daily else 0
-                    if live_price > 0 and not EOD_MODE:
-                        t["harga"] = round(live_price, 2)
-                        if previous_close > 0:
-                            t["perubahan_persen"] = round((live_price / previous_close - 1) * 100, 2)
+                    if live_price > 0:
+                        # Harga intraday disimpan terpisah sebagai referensi.
+                        # Jangan campur harga 1 menit dengan indikator harian.
+                        t["harga_intraday"] = round(live_price, 2)
                         quote_index = intraday.index[-1]
                         if getattr(quote_index, "tzinfo", None) is not None:
                             quote_index = quote_index.tz_convert("Asia/Jakarta")
                         quote_time = quote_index.strftime("%d %b %Y, %H:%M WIB")
-                t["waktu_harga"] = quote_time or "Intraday belum tersedia; memakai penutupan harian"
-                t["jenis_harga"] = "Intraday 1 menit" if quote_time else "Penutupan harian"
+                        t["tanggal_quote_intraday"] = quote_index.strftime("%Y-%m-%d")
+                t["waktu_harga"] = quote_time or "Intraday tidak tersedia"
+                t["jenis_harga"] = "Penutupan harian selesai (dasar screener teknikal)"
+                t["harga_screener"] = t["harga"]
                 is_watch = code in EMITEN_CADANGAN
                 if not is_watch and t["harga"] <= 50 and safe_num(frame["Volume"].tail(20).mean()) < 10000:
                     continue
@@ -630,7 +651,7 @@ def process_all():
     output = {
         "schema_version": 3,
         "last_updated": now.strftime("%d %b %Y, %H:%M WIB"),
-        "market_data_mode": "Intraday 1 menit dari Yahoo Finance jika tersedia; fallback penutupan harian",
+        "market_data_mode": "Sinyal teknikal dihitung dari candle harian yang sudah selesai; harga intraday ditampilkan terpisah bila tersedia",
         "generated_at": now.isoformat(),
         "benchmark": "IHSG",
         "benchmark_return_1m": round(benchmark_return, 2),
