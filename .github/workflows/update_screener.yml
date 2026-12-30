@@ -8,12 +8,8 @@ on:
   schedule:
     # GitHub Actions uses UTC. Refresh every 15 minutes during BEI trading hours (WIB 09:00-16:45).
     - cron: '*/15 2-9 * * 1-5'
-    # Explicit checkpoints: market open (09:00), session I close (12:00),
-    # session II open (13:30), and regular market close (16:00) WIB.
-    - cron: '0 2 * * 1-5'
-    - cron: '0 5 * * 1-5'
-    - cron: '30 6 * * 1-5'
-    - cron: '0 9 * * 1-5'
+    # The 15-minute cadence includes the key checkpoints at 09:00, 12:00,
+    # 13:30, and 16:00 WIB without creating duplicate scheduled runs.
     # Finalisasi harga penutupan setelah data harian tersedia (WIB 17:30 dan 18:00).
     - cron: '30 10 * * 1-5'
     - cron: '0 11 * * 1-5'
