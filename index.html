@@ -113,11 +113,6 @@ input,select,button{font:inherit}input,select{width:100%;background:#0a1525;colo
 <button class="technical-entry" id="openTechnical" type="button">
  <span class="technical-entry-icon">▥</span><span class="technical-entry-copy"><b>TECHNICAL SCREENER</b><small>Penyaringan emiten berdasarkan tren, momentum, volume dan breakout</small><small id="technicalEntryUpdated">Data teknikal diperbarui otomatis</small></span><span class="technical-entry-arrow">Buka →</span>
 </button>
-<section class="whale-shortcuts" aria-label="Pemindai aliran dana">
- <button class="whale-shortcut big" id="openBigMoney" type="button"><span class="shortcut-icon">🐋</span><span class="shortcut-copy"><b>BIG MONEY</b><small>Aktivitas volume besar · indikasi akumulasi</small><small id="bigMoneySummary">Memuat data...</small></span><span class="shortcut-arrow">Buka →</span></button>
- <button class="whale-shortcut smart" id="openSmartMoney" type="button"><span class="shortcut-icon">🧠</span><span class="shortcut-copy"><b>SMART MONEY</b><small>Indikasi akumulasi berbasis volume-harga</small><small id="smartMoneySummary">Memuat data...</small></span><span class="shortcut-arrow">Buka →</span></button>
- <button class="whale-shortcut distribution" id="openDistribution" type="button"><span class="shortcut-icon">🚨</span><span class="shortcut-copy"><b>DISTRIBUSI / POTENSI EXIT</b><small>Indikasi tekanan jual dan distribusi volume</small><small id="distributionSummary">Memuat data...</small></span><span class="shortcut-arrow">Buka →</span></button>
-</section>
 <section class="whale-panel" id="whaleRadar" role="button" tabindex="0" aria-label="Buka semua emiten Radar Ikan Paus">
  <div class="whale-head"><div><h2>🐋 RADAR IKAN PAUS</h2><div class="whale-sub">Pemindai indikasi Big Money &amp; Smart Money · estimasi berbasis volume-harga</div><div class="whale-sub" id="whaleUpdated">Memeriksa waktu pembaruan data...</div></div><span class="whale-count" id="whaleCount">Memuat sinyal</span></div>
  <button class="whale-open-all" id="whaleOpenAll" type="button">Buka semua emiten radar →</button>
@@ -261,7 +256,7 @@ function load(){
  draw();
  $('status').textContent='DATA DIPERBARUI';
  setTimeout(load,60000);
- }).catch(function(e){$('status').textContent='GAGAL MEMUAT';$('status').className='pill err';$('cards').innerHTML='<div class="empty">Data belum tersedia atau gagal dimuat.<br><small>'+esc(e.message)+'</small><br>Jalankan GitHub Actions untuk membuat data_screener.json.</div>';});
+ }).catch(function(e){$('status').textContent='GAGAL MEMUAT';$('status').className='pill err';$('cards').innerHTML='<div class="empty">Data belum berhasil dimuat dari data_screener.json.<br><small>'+esc(e.message)+'</small><br><button type="button" id="retryDataLoad" class="primary" style="margin-top:12px">Coba muat ulang data</button><br><small>Jika tetap gagal, periksa GitHub Actions dan koneksi internet.</small></div>';var retry=$('retryDataLoad');if(retry)retry.addEventListener('click',function(){ $('cards').innerHTML='<div class="loading">Memuat ulang data...</div>';$('status').textContent='MEMUAT ULANG';load();});});
 }
 
 function smaFromCandles(stock,period,offset){
@@ -430,9 +425,6 @@ $('minScore').addEventListener('input',function(){$('minScoreVal').textContent=t
 $('export').addEventListener('click',exportCsv);
 $('reset').addEventListener('click',function(){$('q').value='';$('signal').value='ALL';$('sector').value='ALL';$('risk').value='100';$('sort').value='score';$('minScore').value=0;$('minScoreVal').textContent='0';activeFilter='all';document.querySelectorAll('.filters button').forEach(x=>x.classList.toggle('active',x.dataset.filter==='all'));draw();});
 
-$('openBigMoney').addEventListener('click',function(){openWhaleCategory('big');});
-$('openSmartMoney').addEventListener('click',function(){openWhaleCategory('smart');});
-$('openDistribution').addEventListener('click',function(){openWhaleCategory('exit');});
 $('whaleOpenAll').addEventListener('click',function(e){e.stopPropagation();openWhaleAll();});
 $('whaleRadar').addEventListener('click',function(e){if(e.target.closest('.whale-row'))return;openWhaleAll();});
 $('whaleRadar').addEventListener('keydown',function(e){if((e.key==='Enter'||e.key===' ')&&e.target===$('whaleRadar')){e.preventDefault();openWhaleAll();}});
