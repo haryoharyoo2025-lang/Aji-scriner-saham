@@ -204,7 +204,7 @@ function technicalDefinitions(){
   {name:'Rebound on Bullish Trend',desc:'Harga menguat di atas EMA20, EMA20 di atas EMA50, dan momentum RSI masih relatif sehat.',metrics:4,filter:function(x){return Number(x.harga)>Number(x.ema20)&&Number(x.ema20)>Number(x.ema50)&&Number(x.perubahan_persen)>0&&Number(x.rsi)>=40&&Number(x.rsi)<=70;}},
   {name:'Reversal on Bearish Trend',desc:'Harga mulai menembus EMA20 dengan MACD bullish, sementara EMA20 masih di bawah EMA50.',metrics:3,filter:function(x){return Number(x.harga)>Number(x.ema20)&&Number(x.ema20)<Number(x.ema50)&&x.macd==='Bullish';}},
   {name:'Potential Reversal on Bearish Trend',desc:'Harga masih di bawah EMA20 dan EMA50, tetapi momentum mulai membaik atau RSI berada di area lemah.',metrics:3,filter:function(x){return Number(x.harga)<Number(x.ema20)&&Number(x.ema20)<Number(x.ema50)&&(x.macd==='Bullish'||Number(x.rsi)<40);}},
-  {name:'Trend Following',desc:'Saham dengan susunan tren naik: harga di atas EMA20, EMA20 di atas EMA50, dan EMA50 di atas EMA200.',metrics:4,filter:function(x){return Number(x.harga)>Number(x.ema20)&&Number(x.ema20)>Number(x.ema50)&&Number(x.ema50)>Number(x.ema200);}},
+  {name:'Trend Following',desc:'Saham dengan susunan tren naik: harga di atas EMA20, EMA20 di atas EMA50, dan EMA50 di atas EMA200. EMA200 hanya dipakai jika tersedia minimal 200 sesi harian.',metrics:4,filter:function(x){return x.ema200_valid===true&&Number(x.jumlah_sesi_harian)>=200&&Number(x.harga)>Number(x.ema20)&&Number(x.ema20)>Number(x.ema50)&&Number(x.ema50)>Number(x.ema200);}},
   {name:'Prices Breakout MA 10 Today',desc:'Harga penutupan terbaru menembus rata-rata bergerak sederhana 10 sesi.',metrics:2,filter:function(x){return maBreakout(x,10);}},
   {name:'Price Breakout MA20 Today',desc:'Harga penutupan terbaru menembus rata-rata bergerak sederhana 20 sesi.',metrics:2,filter:function(x){return maBreakout(x,20);}},
   {name:'Minor Retracement on Long Term Uptrend',desc:'Tren menengah-panjang masih naik, tetapi harga sedang terkoreksi ke bawah EMA20 dan bertahan di atas EMA50.',metrics:4,filter:function(x){return Number(x.ema20)>Number(x.ema50)&&Number(x.ema50)>Number(x.ema200)&&Number(x.harga)<Number(x.ema20)&&Number(x.harga)>Number(x.ema50);}},
@@ -215,7 +215,7 @@ function technicalDefinitions(){
 function renderTechnical(lastUpdated){
  var el=$('technicalCategories');if(!el)return;
  var defs=technicalDefinitions();
- $('technicalUpdated').textContent='Data screener: '+(lastUpdated||'waktu tidak tersedia')+' · '+fmt(db.length,0)+' emiten';
+ $('technicalUpdated').textContent='Data screener: '+(lastUpdated||'waktu tidak tersedia')+' · '+fmt(db.length,0)+' emiten · Sinyal memakai candle harian selesai; harga intraday dipisahkan';
  $('technicalEntryUpdated').textContent='Pembaruan data: '+(lastUpdated||'menunggu data');
  el.textContent='';
  defs.forEach(function(def,index){
@@ -230,7 +230,7 @@ function renderTechnical(lastUpdated){
    var preview=document.createElement('div');preview.className='technical-preview';
    matches.slice(0,5).forEach(function(x){
     var item=document.createElement('div');item.className='technical-preview-row';
-    var left=document.createElement('span');left.textContent=x.ticker+' · '+(x.nama||x.ticker);
+    var left=document.createElement('span');left.textContent=x.ticker+' · '+(x.nama||x.ticker)+' · '+rupiah(Number(x.harga));
     var right=document.createElement('strong');right.textContent='Skor '+fmt(x.skor_teknikal,0);
     item.appendChild(left);item.appendChild(right);preview.appendChild(item);
    });
@@ -251,7 +251,8 @@ function openTechnicalCategory(def,matches){
  if(!matches.length){list.innerHTML='<div class="technical-empty">Belum ada emiten yang memenuhi kriteria pada data terbaru.</div>';return;}
  matches.forEach(function(x){
   var row=document.createElement('button');row.type='button';row.className='technical-stock';
-  row.innerHTML='<span><b>'+esc(x.ticker)+'</b><small>'+esc(x.nama||x.ticker)+' · '+esc(x.sektor||'BEI')+'</small><small>Perubahan '+fmt(x.perubahan_persen,2)+'% · RSI '+fmt(x.rsi,1)+' · Volume '+fmt(x.vol_ratio,2)+'×</small></span><strong>'+rupiah(Number(x.harga))+'<small>Skor teknikal '+fmt(x.skor_teknikal,0)+'/100</small></strong>';
+  var quoteNote=Number(x.harga_intraday)>0?' · Intraday '+rupiah(Number(x.harga_intraday))+' ('+esc(x.waktu_harga||'waktu tidak tersedia')+')':'';
+  row.innerHTML='<span><b>'+esc(x.ticker)+'</b><small>'+esc(x.nama||x.ticker)+' · '+esc(x.sektor||'BEI')+'</small><small>Harga penutupan '+rupiah(Number(x.harga))+' · Perubahan '+fmt(x.perubahan_persen,2)+'%</small><small>RSI '+fmt(x.rsi,1)+' · Volume '+fmt(x.vol_ratio,2)+'×'+quoteNote+'</small></span><strong>Skor '+fmt(x.skor_teknikal,0)+'/100</strong>';
   row.addEventListener('click',function(){show(x);});
   list.appendChild(row);
  });
