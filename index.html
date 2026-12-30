@@ -31,7 +31,7 @@ input,select,button{font:inherit}input,select{width:100%;background:#0a1525;colo
 /* Radar Ikan Paus: akumulasi/distribusi berbasis indikator volume-harga */
 .whale-shortcuts{display:grid;grid-template-columns:1fr;gap:12px;margin:14px 0}
 .whale-shortcut{width:100%;display:flex;align-items:center;gap:12px;text-align:left;padding:15px 13px;border-radius:15px;background:linear-gradient(145deg,#10263c,#0b1929);border:1px solid #31516c;color:#e2f1fb;cursor:pointer}
-.whale-shortcut.big{border-left:4px solid #34d399}.whale-shortcut.smart{border-left:4px solid #38bdf8}
+.whale-shortcut.big{border-left:4px solid #34d399}.whale-shortcut.smart{border-left:4px solid #38bdf8}.whale-shortcut.distribution{border-left:4px solid #fb7185}
 .shortcut-icon{display:grid;place-items:center;width:44px;height:44px;flex:0 0 44px;border-radius:50%;background:#0b3047;font-size:23px}
 .shortcut-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}.shortcut-copy b{font-size:16px;letter-spacing:.5px}.shortcut-copy small{font-size:11px;color:#9fb4cc;line-height:1.35}
 .shortcut-arrow{font-size:12px;color:#7dd3fc;white-space:nowrap}
@@ -116,6 +116,7 @@ input,select,button{font:inherit}input,select{width:100%;background:#0a1525;colo
 <section class="whale-shortcuts" aria-label="Pemindai aliran dana">
  <button class="whale-shortcut big" id="openBigMoney" type="button"><span class="shortcut-icon">🐋</span><span class="shortcut-copy"><b>BIG MONEY</b><small>Aktivitas volume besar · indikasi akumulasi</small><small id="bigMoneySummary">Memuat data...</small></span><span class="shortcut-arrow">Buka →</span></button>
  <button class="whale-shortcut smart" id="openSmartMoney" type="button"><span class="shortcut-icon">🧠</span><span class="shortcut-copy"><b>SMART MONEY</b><small>Indikasi akumulasi berbasis volume-harga</small><small id="smartMoneySummary">Memuat data...</small></span><span class="shortcut-arrow">Buka →</span></button>
+ <button class="whale-shortcut distribution" id="openDistribution" type="button"><span class="shortcut-icon">🚨</span><span class="shortcut-copy"><b>DISTRIBUSI / POTENSI EXIT</b><small>Indikasi tekanan jual dan distribusi volume</small><small id="distributionSummary">Memuat data...</small></span><span class="shortcut-arrow">Buka →</span></button>
 </section>
 <section class="whale-panel" id="whaleRadar" role="button" tabindex="0" aria-label="Buka semua emiten Radar Ikan Paus">
  <div class="whale-head"><div><h2>🐋 RADAR IKAN PAUS</h2><div class="whale-sub">Pemindai indikasi Big Money &amp; Smart Money · estimasi berbasis volume-harga</div><div class="whale-sub" id="whaleUpdated">Memeriksa waktu pembaruan data...</div></div><span class="whale-count" id="whaleCount">Memuat sinyal</span></div>
@@ -197,6 +198,7 @@ function drawWhaleRadar(rows,lastUpdated,generatedAt){
  whaleLastUpdated=lastUpdated||'waktu pembaruan tidak tersedia';
  $('bigMoneySummary').textContent=whaleRadarLists.big.length+' emiten lolos · '+whaleLastUpdated;
  $('smartMoneySummary').textContent=whaleRadarLists.smart.length+' emiten lolos · '+whaleLastUpdated;
+ $('distributionSummary').textContent=whaleRadarLists.exit.length+' emiten lolos · '+whaleLastUpdated;
  $('whaleCount').textContent='10 TERATAS · '+fmt(valid.length,0)+' EMITEN';
  $('whaleUpdated').textContent='Data screener: '+whaleLastUpdated;
  function render(id,list,key,kind,limit){
@@ -430,6 +432,7 @@ $('reset').addEventListener('click',function(){$('q').value='';$('signal').value
 
 $('openBigMoney').addEventListener('click',function(){openWhaleCategory('big');});
 $('openSmartMoney').addEventListener('click',function(){openWhaleCategory('smart');});
+$('openDistribution').addEventListener('click',function(){openWhaleCategory('exit');});
 $('whaleOpenAll').addEventListener('click',function(e){e.stopPropagation();openWhaleAll();});
 $('whaleRadar').addEventListener('click',function(e){if(e.target.closest('.whale-row'))return;openWhaleAll();});
 $('whaleRadar').addEventListener('keydown',function(e){if((e.key==='Enter'||e.key===' ')&&e.target===$('whaleRadar')){e.preventDefault();openWhaleAll();}});
