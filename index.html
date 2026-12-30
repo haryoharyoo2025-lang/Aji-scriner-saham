@@ -47,6 +47,19 @@ input,select,button{font:inherit}input,select{width:100%;background:#0a1525;colo
 @media(min-width:900px){.whale-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.whale-row{grid-template-columns:54px minmax(0,1fr)}}
 @media(max-width:420px){.whale-panel{padding:11px}.whale-head h2{font-size:16px}.whale-count{font-size:10px;padding:7px 8px}.whale-row{grid-template-columns:53px minmax(0,1fr)}.whale-ticker{font-size:14px}}
 
+
+/* Technical screener screen */
+.technical-entry{width:100%;display:flex;align-items:center;gap:14px;text-align:left;margin:12px 0 16px;padding:16px;background:linear-gradient(145deg,#142943,#0b192b);border:1px solid #31516c;border-radius:15px}
+.technical-entry-icon{display:grid;place-items:center;width:54px;height:54px;flex:0 0 54px;border-radius:50%;background:#075985;color:#7dd3fc;font-size:30px}
+.technical-entry-copy{display:flex;flex-direction:column;gap:5px;min-width:0;flex:1}.technical-entry-copy b{font-size:16px;color:#d9f3ff;letter-spacing:.5px}.technical-entry-copy small{font-size:11px;color:var(--muted);line-height:1.4}.technical-entry-arrow{font-size:12px;color:#7dd3fc;white-space:nowrap}
+.technical-screen{display:none;position:fixed;z-index:25;inset:0;overflow:auto;background:#101010;color:#eee}
+.technical-screen.open{display:block}.technical-topbar{height:62px;position:sticky;top:0;z-index:2;display:grid;grid-template-columns:48px 1fr 48px;align-items:center;text-align:center;padding:0 12px;background:#14242c;border-bottom:1px solid #26343a}
+.technical-topbar h2{font-size:18px;margin:0}.technical-topbar button{font-size:32px;line-height:1;padding:0;background:transparent;border:0;text-align:left;color:#aab8bf}
+.technical-content{max-width:850px;margin:auto;padding:18px 16px 40px}.technical-intro{padding:22px 0 26px}.technical-symbol{display:grid;place-items:center;width:76px;height:76px;border-radius:50%;background:#082f49;color:#38bdf8;font-size:40px;margin-bottom:25px}.technical-intro h1{font-size:27px;margin:0 0 8px}.technical-intro p{font-size:16px;color:#969696;margin:0 0 8px}.technical-intro small{font-size:11px;color:#71818a}
+.technical-categories{display:grid;grid-template-columns:1fr;gap:14px}.technical-category{display:block;width:100%;text-align:left;background:#111;border:1px solid #3a3a3a;border-radius:11px;padding:20px 18px;color:#eee}.technical-category:active{background:#191919}.technical-category b{display:block;font-size:16px;margin-bottom:10px}.technical-category p{font-size:13px;line-height:1.5;color:#999;margin:0 0 20px}.technical-tags{display:flex;gap:8px;flex-wrap:wrap}.technical-tags span{background:#222;border-radius:7px;padding:7px 10px;color:#999;font-size:12px}.technical-results-head{margin:4px 0 15px}.technical-results-head button{background:#1b2830;border-color:#344650}.technical-results-head h3{font-size:19px;margin:18px 0 5px}.technical-results-head p,.technical-results-head span{font-size:12px;color:#9a9a9a}.technical-stock-list{display:grid;gap:9px}.technical-stock{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;text-align:left;background:#141414;border:1px solid #343434;border-radius:9px;padding:13px}.technical-stock b{font-size:15px}.technical-stock small{display:block;color:#999;font-size:11px;margin-top:4px}.technical-stock strong{text-align:right;font-size:13px}.technical-stock strong small{color:#34d399}.technical-empty{padding:20px;border:1px dashed #444;border-radius:9px;color:#999;font-size:13px}
+#overlay{z-index:45}
+@media(max-width:420px){.technical-entry{padding:13px;gap:10px}.technical-entry-icon{width:46px;height:46px;flex-basis:46px;font-size:26px}.technical-entry-copy b{font-size:14px}.technical-entry-arrow{font-size:10px}.technical-content{padding:14px 12px 32px}.technical-category{padding:18px 16px}.technical-category b{font-size:15px}.technical-category p{font-size:12px}}
+
 </style>
 </head>
 <body>
@@ -59,7 +72,9 @@ input,select,button{font:inherit}input,select{width:100%;background:#0a1525;colo
 <div class="stat"><small>DISKON ≥ 20%</small><b id="stCheap">—</b></div>
 <div class="stat"><small>RATA-RATA SKOR</small><b id="stScore">—</b></div>
 </section>
-<section class="marketpanel"><div class="markethead"><div><h2>IHSG · Indeks Harga Saham Gabungan</h2><div class="marketprice" id="ihsgPrice">Memuat...</div><div class="marketmeta" id="ihsgMeta">Grafik harian · 180 sesi terakhir</div></div><span class="pill">PASAR INDONESIA</span></div><div class="marketchart"><canvas id="ihsgChart" width="1100" height="280"></canvas></div><div class="chartprice" id="ihsgRange"></div></section>
+<button class="technical-entry" id="openTechnical" type="button">
+ <span class="technical-entry-icon">▥</span><span class="technical-entry-copy"><b>TECHNICAL SCREENER</b><small>Penyaringan emiten berdasarkan tren, momentum, volume dan breakout</small><small id="technicalEntryUpdated">Data teknikal diperbarui otomatis</small></span><span class="technical-entry-arrow">Buka →</span>
+</button>
 <section class="whale-panel" id="whaleRadar">
  <div class="whale-head"><div><h2>🐋 RADAR IKAN PAUS</h2><div class="whale-sub">Pemindai indikasi Big Money &amp; Smart Money · estimasi berbasis volume-harga</div><div class="whale-sub" id="whaleUpdated">Memeriksa waktu pembaruan data...</div></div><span class="whale-count" id="whaleCount">Memuat sinyal</span></div>
  <div class="whale-grid">
@@ -89,6 +104,14 @@ input,select,button{font:inherit}input,select{width:100%;background:#0a1525;colo
 <div class="compare" id="compare"><div><b>Mode perbandingan</b><br><small class="comparelist" id="compareNames"></small></div><button class="primary" id="compareBtn">Bandingkan</button><button id="clearCompare">Bersihkan</button></div>
 <p class="disclaimer" id="disclaimer">Catatan: skor merupakan pemeringkatan berbasis aturan dari data pihak ketiga, bukan prediksi pasti atau rekomendasi investasi. Estimasi harga wajar sangat bergantung pada kualitas dan ketersediaan data. Selalu verifikasi laporan keuangan, keterbukaan informasi, likuiditas, dan kondisi pasar.</p>
 </div>
+<section class="technical-screen" id="technicalScreen" aria-hidden="true">
+ <header class="technical-topbar"><button id="technicalBack" type="button" aria-label="Kembali ke halaman utama">‹</button><h2>Technical</h2><span></span></header>
+ <div class="technical-content">
+  <div class="technical-intro"><div class="technical-symbol">▥</div><h1>Technical</h1><p>Ikuti pergerakan harga dan volume</p><small id="technicalUpdated">Memuat data teknikal...</small></div>
+  <div id="technicalCategories" class="technical-categories"><div class="loading">Menyaring data emiten...</div></div>
+  <div id="technicalResults" class="technical-results" hidden><div class="technical-results-head"><button id="technicalResultsBack" type="button">‹ Kembali ke kategori</button><h3 id="technicalResultsTitle">Hasil penyaringan</h3><p id="technicalResultsDesc"></p><span id="technicalResultsCount"></span></div><div id="technicalStockList" class="technical-stock-list"></div></div>
+ </div>
+</section>
 <div class="overlay" id="overlay"><div class="modal">
 <div class="mh"><div><h2 id="mTitle">Detail Saham</h2><p id="mSub"></p></div><button class="close" id="close">×</button></div>
 <div class="chartbox" id="chartbox"><div class="charttools"><button id="chartDaily" class="active" type="button">Harian</button> <button id="chartIntraday" type="button">Intraday</button> <button id="expandChart" type="button">⛶ Perbesar chart</button></div><div class="chartlegend"><span style="color:#fbbf24">— EMA20</span><span style="color:#34d399">-- TP2</span><span style="color:#fb7185">-- Stop loss</span><span style="color:#9fb4cc">Harga · skala kanan</span></div><canvas id="chart" width="900" height="340"></canvas></div>
@@ -137,7 +160,7 @@ function drawWhaleRadar(rows,lastUpdated,generatedAt){
 }
 function load(){
  fetch('./data_screener.json?refresh='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw Error('HTTP '+r.status);return r.json();}).then(function(j){
- db=Array.isArray(j.data)?j.data:[]; db.forEach(function(x){x._search=(String(x.ticker||'')+' '+String(x.nama||'')).toLowerCase();}); drawMarket(j); drawWhaleRadar(db,j.last_updated,j.generated_at); $('status').textContent='DATA TERSEDIA';$('status').style.color='var(--green)';
+ db=Array.isArray(j.data)?j.data:[]; db.forEach(function(x){x._search=(String(x.ticker||'')+' '+String(x.nama||'')).toLowerCase();}); drawWhaleRadar(db,j.last_updated,j.generated_at); renderTechnical(j.last_updated); $('status').textContent='DATA TERSEDIA';$('status').style.color='var(--green)';
  $('updated').textContent='Update: '+(j.last_updated||'Tidak diketahui');
  $('stTotal').textContent=fmt(db.length,0);$('stStrong').textContent=fmt(db.filter(x=>x.sinyal==='STRONG BUY').length,0);
  $('stBuy').textContent=fmt(db.filter(x=>x.sinyal==='BUY').length,0);$('stCheap').textContent=fmt(db.filter(x=>Number(x.mos)>=20).length,0);
@@ -151,13 +174,63 @@ function load(){
  setTimeout(load,60000);
  }).catch(function(e){$('status').textContent='GAGAL MEMUAT';$('status').className='pill err';$('cards').innerHTML='<div class="empty">Data belum tersedia atau gagal dimuat.<br><small>'+esc(e.message)+'</small><br>Jalankan GitHub Actions untuk membuat data_screener.json.</div>';});
 }
-function drawMarket(j){
- var price=Number(j.benchmark_price)||0,change=Number(j.benchmark_change_1d)||0,a=j.benchmark_candles||[];
- $('ihsgPrice').textContent=price?fmt(price,2):'Data IHSG belum tersedia';
- $('ihsgPrice').style.color=change>=0?'var(--green)':'var(--red)';
- $('ihsgMeta').textContent=(change>=0?'+':'')+fmt(change,2)+'% hari terakhir · Return 1 bulan '+fmt(j.benchmark_return_1m,2)+'% · 180 sesi terakhir';
- var cv=$('ihsgChart'),ctx=cv.getContext('2d');drawPriceChart(ctx,cv.width,cv.height,a,{ema:true});
- if(a.length){var lo=Math.min.apply(null,a.map(x=>x[2])),hi=Math.max.apply(null,a.map(x=>x[1]));$('ihsgRange').textContent='Rentang 180 sesi: '+rupiah(lo)+' – '+rupiah(hi)+' · Data harian, bukan real-time';}
+
+function smaFromCandles(stock,period,offset){
+ var a=Array.isArray(stock.candles)?stock.candles:[],end=a.length-(offset||0),start=end-period;
+ if(start<0||end<=0)return 0;
+ var total=0;for(var i=start;i<end;i++)total+=Number(a[i][3])||0;
+ return total/period;
+}
+function maBreakout(stock,period){
+ var a=stock.candles||[];if(a.length<period+1)return false;
+ var last=Number(a[a.length-1][3])||0,prev=Number(a[a.length-2][3])||0;
+ var maNow=smaFromCandles(stock,period,0),maPrev=smaFromCandles(stock,period,1);
+ return last>maNow&&prev<=maPrev;
+}
+function technicalDefinitions(){
+ return [
+  {name:'High Volume Breakout',desc:'Saham dengan volume perdagangan minimal 2× rata-rata volume 20 hari dan harga berada di atas EMA20.',metrics:2,filter:function(x){return Number(x.vol_ratio)>=2&&Number(x.harga)>Number(x.ema20);}},
+  {name:'Rebound on Bullish Trend',desc:'Harga menguat di atas EMA20, EMA20 di atas EMA50, dan momentum RSI masih relatif sehat.',metrics:4,filter:function(x){return Number(x.harga)>Number(x.ema20)&&Number(x.ema20)>Number(x.ema50)&&Number(x.perubahan_persen)>0&&Number(x.rsi)>=40&&Number(x.rsi)<=70;}},
+  {name:'Reversal on Bearish Trend',desc:'Harga mulai menembus EMA20 dengan MACD bullish, sementara EMA20 masih di bawah EMA50.',metrics:3,filter:function(x){return Number(x.harga)>Number(x.ema20)&&Number(x.ema20)<Number(x.ema50)&&x.macd==='Bullish';}},
+  {name:'Potential Reversal on Bearish Trend',desc:'Harga masih di bawah EMA20 dan EMA50, tetapi momentum mulai membaik atau RSI berada di area lemah.',metrics:3,filter:function(x){return Number(x.harga)<Number(x.ema20)&&Number(x.ema20)<Number(x.ema50)&&(x.macd==='Bullish'||Number(x.rsi)<40);}},
+  {name:'Trend Following',desc:'Saham dengan susunan tren naik: harga di atas EMA20, EMA20 di atas EMA50, dan EMA50 di atas EMA200.',metrics:4,filter:function(x){return Number(x.harga)>Number(x.ema20)&&Number(x.ema20)>Number(x.ema50)&&Number(x.ema50)>Number(x.ema200);}},
+  {name:'Prices Breakout MA 10 Today',desc:'Harga penutupan terbaru menembus rata-rata bergerak sederhana 10 sesi.',metrics:2,filter:function(x){return maBreakout(x,10);}},
+  {name:'Price Breakout MA20 Today',desc:'Harga penutupan terbaru menembus rata-rata bergerak sederhana 20 sesi.',metrics:2,filter:function(x){return maBreakout(x,20);}},
+  {name:'Minor Retracement on Long Term Uptrend',desc:'Tren menengah-panjang masih naik, tetapi harga sedang terkoreksi ke bawah EMA20 dan bertahan di atas EMA50.',metrics:4,filter:function(x){return Number(x.ema20)>Number(x.ema50)&&Number(x.ema50)>Number(x.ema200)&&Number(x.harga)<Number(x.ema20)&&Number(x.harga)>Number(x.ema50);}},
+  {name:'Almost Break Out 60-Session High',desc:'Harga berada maksimal 3% di bawah resistance tertinggi 60 sesi terakhir.',metrics:2,filter:function(x){var r=Number(x.resistance_60)||0,p=Number(x.harga)||0;return r>0&&p<=r&&p>=r*.97;}},
+  {name:'RSI Oversold',desc:'Saham dengan RSI di bawah 30, menunjukkan kondisi jenuh jual yang perlu konfirmasi pembalikan.',metrics:1,filter:function(x){return Number(x.rsi)<30;}}
+ ];
+}
+function renderTechnical(lastUpdated){
+ var el=$('technicalCategories');if(!el)return;
+ var defs=technicalDefinitions();
+ $('technicalUpdated').textContent='Data screener: '+(lastUpdated||'waktu tidak tersedia')+' · '+fmt(db.length,0)+' emiten';
+ $('technicalEntryUpdated').textContent='Pembaruan data: '+(lastUpdated||'menunggu data');
+ el.textContent='';
+ defs.forEach(function(def,index){
+  var matches=db.filter(def.filter).sort(function(a,b){return (Number(b.skor_teknikal)||0)-(Number(a.skor_teknikal)||0);});
+  var card=document.createElement('button');card.type='button';card.className='technical-category';
+  card.innerHTML='<b>'+esc(def.name)+'</b><p>'+esc(def.desc)+'</p><div class="technical-tags"><span>'+fmt(matches.length,0)+' Stocks</span><span>'+fmt(def.metrics,0)+' Metrics</span></div>';
+  card.addEventListener('click',function(){openTechnicalCategory(def,matches);});
+  el.appendChild(card);
+ });
+}
+function openTechnicalCategory(def,matches){
+ $('technicalCategories').hidden=true;$('technicalResults').hidden=false;
+ $('technicalResultsTitle').textContent=def.name;$('technicalResultsDesc').textContent=def.desc;
+ $('technicalResultsCount').textContent=matches.length+' emiten memenuhi kriteria · urut skor teknikal tertinggi';
+ var list=$('technicalStockList');list.textContent='';
+ if(!matches.length){list.innerHTML='<div class="technical-empty">Belum ada emiten yang memenuhi kriteria pada data terbaru.</div>';return;}
+ matches.forEach(function(x){
+  var row=document.createElement('button');row.type='button';row.className='technical-stock';
+  row.innerHTML='<span><b>'+esc(x.ticker)+'</b><small>'+esc(x.nama||x.ticker)+' · '+esc(x.sektor||'BEI')+'</small></span><strong>'+rupiah(Number(x.harga))+'<small>Skor teknikal '+fmt(x.skor_teknikal,0)+'/100</small></strong>';
+  row.addEventListener('click',function(){show(x);});
+  list.appendChild(row);
+ });
+}
+function closeTechnical(){
+ $('technicalScreen').classList.remove('open');$('technicalScreen').setAttribute('aria-hidden','true');
+ $('technicalCategories').hidden=false;$('technicalResults').hidden=true;
 }
 function drawPriceChart(ctx,w,h,a,opts){
  ctx.clearRect(0,0,w,h);ctx.font='12px system-ui';ctx.fillStyle='#8da2bc';
@@ -249,12 +322,17 @@ var searchTimer=null;$('q').addEventListener('input',function(){clearTimeout(sea
 $('minScore').addEventListener('input',function(){$('minScoreVal').textContent=this.value;draw();});
 $('export').addEventListener('click',exportCsv);
 $('reset').addEventListener('click',function(){$('q').value='';$('signal').value='ALL';$('sector').value='ALL';$('risk').value='100';$('sort').value='score';$('minScore').value=0;$('minScoreVal').textContent='0';activeFilter='all';document.querySelectorAll('.filters button').forEach(x=>x.classList.toggle('active',x.dataset.filter==='all'));draw();});
+
+$('openTechnical').addEventListener('click',function(){$('technicalScreen').classList.add('open');$('technicalScreen').setAttribute('aria-hidden','false');$('technicalCategories').hidden=false;$('technicalResults').hidden=true;});
+$('technicalBack').addEventListener('click',closeTechnical);
+$('technicalResultsBack').addEventListener('click',function(){$('technicalResults').hidden=true;$('technicalCategories').hidden=false;});
+
 $('close').addEventListener('click',()=>$('overlay').style.display='none');
 $('chartDaily').addEventListener('click',function(){chartMode='daily';if(current)paint(current);});
 $('chartIntraday').addEventListener('click',function(){chartMode='intraday';if(current)paint(current);});
 $('expandChart').addEventListener('click',function(){var box=$('chartbox');box.classList.toggle('expanded');this.textContent=box.classList.contains('expanded')?'⤢ Kembalikan chart':'⛶ Perbesar chart';if(current)paint(current);});
 $('overlay').addEventListener('click',function(e){if(e.target===$('overlay'))$('overlay').style.display='none';});
-document.addEventListener('keydown',function(e){if(e.key==='Escape')$('overlay').style.display='none';});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'){if($('overlay').style.display==='block')$('overlay').style.display='none';else closeTechnical();}});
 
 // PWA: pemasangan dari browser yang mendukung.
 var deferredInstallPrompt=null;
