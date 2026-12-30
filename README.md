@@ -64,7 +64,7 @@ Lalu buka `http://localhost:8000`.
 
 ## Pembaruan otomatis
 
-GitHub Actions dijadwalkan berjalan setiap 15 menit pada rentang jam pasar (jadwal menggunakan UTC) pada hari kerja, dan dapat dijalankan manual melalui tab Actions. Hasil JSON divalidasi sebelum commit.
+GitHub Actions menjalankan pembaruan data pada hari kerja pukul **08.55, 09.30, 14.00, dan 16.30 WIB**. Jadwal dikonversi ke UTC pada workflow. Saat halaman aplikasi dibuka, browser langsung mengambil file data terbaru yang tersedia tanpa perlu mengunduh ulang aplikasi; halaman juga memeriksa pembaruan berkala selama tetap terbuka. Jadwal GitHub Actions dapat sedikit terlambat karena antrean layanan GitHub, dan hari libur bursa tidak otomatis dikenali oleh jadwal cron.
 
 ## Batasan penting
 
