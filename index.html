@@ -198,7 +198,7 @@ function drawWhaleRadar(rows,lastUpdated,generatedAt){
  whaleLastUpdated=lastUpdated||'waktu pembaruan tidak tersedia';
  $('bigMoneySummary').textContent=whaleRadarLists.big.length+' emiten lolos · '+whaleLastUpdated;
  $('smartMoneySummary').textContent=whaleRadarLists.smart.length+' emiten lolos · '+whaleLastUpdated;
- $('distributionSummary').textContent=whaleRadarLists.exit.length+' emiten lolos · '+whaleLastUpdated;
+ $('distributionSummary').textContent=whaleRadarLists.exits.length+' emiten lolos · '+whaleLastUpdated;
  $('whaleCount').textContent='10 TERATAS · '+fmt(valid.length,0)+' EMITEN';
  $('whaleUpdated').textContent='Data screener: '+whaleLastUpdated;
  function render(id,list,key,kind,limit){
