@@ -71,6 +71,23 @@ input,select,button{font:inherit}input,select{width:100%;background:#0a1525;colo
 .technical-view-all{margin-top:13px;padding:9px 12px;background:#12334a;border:1px solid #245c79;border-radius:7px;color:#7dd3fc;font-size:12px;font-weight:700}
 .technical-stock{cursor:pointer}.technical-stock small+small{margin-top:5px}
 
+
+/* Floating navigation and issuer search */
+.floating-tools{position:fixed;right:12px;bottom:18px;z-index:40;display:flex;flex-direction:column;align-items:flex-end;gap:9px;padding-bottom:env(safe-area-inset-bottom)}
+.floating-back,.floating-search-toggle{display:flex;align-items:center;justify-content:center;gap:7px;min-width:112px;min-height:46px;padding:10px 14px;border-radius:28px;background:#075985;border:1px solid #38bdf8;color:#e6f7ff;box-shadow:0 5px 20px #0009;font-size:15px;font-weight:750}
+.floating-back{background:#123047;border-color:#4b718a}
+.floating-back span,.floating-search-toggle span{font-size:12px}
+.floating-search-panel{width:min( min( calc(100vw - 24px), 360px), 360px);max-height: min(55vh,460px);overflow:hidden;background:#0c1a2b;border:1px solid #3c6683;border-radius:15px;padding:12px;box-shadow:0 12px 38px #000b}
+.floating-search-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:9px;color:#dff5ff}
+.floating-search-head button{padding:3px 9px;font-size:20px}
+.floating-search-panel input{width:100%;background:#071321;border-color:#34516a}
+.floating-search-results{overflow:auto;max-height: min(34vh,300px);margin-top:8px}
+.floating-search-results>small{display:block;color:#91a7bd;padding:8px 3px;font-size:11px}
+.floating-search-result{display:flex;width:100%;justify-content:space-between;align-items:center;gap:10px;text-align:left;margin-top:5px;padding:10px;background:#12263a;border:1px solid #27435a;border-radius:9px}
+.floating-search-result span{min-width:0}.floating-search-result b,.floating-search-result small{display:block}.floating-search-result small{font-size:10px;color:#9bb0c4;margin-top:3px;white-space:normal}
+.floating-search-result strong{white-space:nowrap;color:#62dcb4;font-size:11px}
+@media(max-width:420px){.floating-tools{right:9px;bottom:12px}.floating-back,.floating-search-toggle{min-width:102px;min-height:43px;padding:9px 12px}.floating-search-panel{width:calc(100vw - 18px)}}
+
 </style>
 </head>
 <body>
@@ -123,6 +140,15 @@ input,select,button{font:inherit}input,select{width:100%;background:#0a1525;colo
   <div id="technicalResults" class="technical-results" hidden><div class="technical-results-head"><button id="technicalResultsBack" type="button">‹ Kembali ke kategori</button><h3 id="technicalResultsTitle">Hasil penyaringan</h3><p id="technicalResultsDesc"></p><span id="technicalResultsCount"></span></div><div id="technicalStockList" class="technical-stock-list"></div></div>
  </div>
 </section>
+<div class="floating-tools" id="floatingTools">
+ <section class="floating-search-panel" id="floatingSearchPanel" aria-label="Pencarian emiten" hidden>
+  <div class="floating-search-head"><b>Cari emiten BEI</b><button type="button" id="closeFloatingSearch" aria-label="Tutup pencarian">×</button></div>
+  <input id="floatingSearchInput" type="search" placeholder="Ketik kode atau nama emiten..." autocomplete="off">
+  <div id="floatingSearchResults" class="floating-search-results"><small>Ketik minimal 2 karakter untuk mencari emiten.</small></div>
+ </section>
+ <button class="floating-search-toggle" id="floatingSearchToggle" type="button" aria-label="Buka pencarian emiten" title="Cari emiten">⌕ <span>Cari</span></button>
+ <button class="floating-back" id="floatingBack" type="button" aria-label="Kembali" title="Kembali">↶ <span>Kembali</span></button>
+</div>
 <div class="overlay" id="overlay"><div class="modal">
 <div class="mh"><div><h2 id="mTitle">Detail Saham</h2><p id="mSub"></p></div><button class="close" id="close">×</button></div>
 <div class="chartbox" id="chartbox"><div class="charttools"><button id="chartDaily" class="active" type="button">Harian</button> <button id="chartIntraday" type="button">Intraday</button> <button id="expandChart" type="button">⛶ Perbesar chart</button></div><div class="chartlegend"><span style="color:#fbbf24">— EMA20</span><span style="color:#34d399">-- TP2</span><span style="color:#fb7185">-- Stop loss</span><span style="color:#9fb4cc">Harga · skala kanan</span></div><canvas id="chart" width="900" height="340"></canvas></div>
@@ -355,6 +381,42 @@ $('reset').addEventListener('click',function(){$('q').value='';$('signal').value
 $('openTechnical').addEventListener('click',function(){$('technicalScreen').classList.add('open');$('technicalScreen').setAttribute('aria-hidden','false');$('technicalCategories').hidden=false;$('technicalResults').hidden=true;});
 $('technicalBack').addEventListener('click',closeTechnical);
 $('technicalResultsBack').addEventListener('click',function(){$('technicalResults').hidden=true;$('technicalCategories').hidden=false;});
+
+function closeFloatingSearch(){
+ $('floatingSearchPanel').hidden=true;
+ $('floatingSearchInput').value='';
+ $('floatingSearchResults').textContent='Ketik minimal 2 karakter untuk mencari emiten.';
+}
+function searchFloatingIssuers(value){
+ var q=String(value||'').trim().toLowerCase(),root=$('floatingSearchResults');
+ root.textContent='';
+ if(q.length<2){var hint=document.createElement('small');hint.textContent='Ketik minimal 2 karakter untuk mencari emiten.';root.appendChild(hint);return;}
+ var found=db.filter(function(x){return String(x.ticker||'').toLowerCase().includes(q)||String(x.nama||'').toLowerCase().includes(q);}).slice(0,12);
+ if(!found.length){var none=document.createElement('small');none.textContent='Emiten tidak ditemukan pada data yang sedang dimuat.';root.appendChild(none);return;}
+ found.forEach(function(x){
+  var b=document.createElement('button');b.type='button';b.className='floating-search-result';
+  var left=document.createElement('span'),ticker=document.createElement('b'),name=document.createElement('small');
+  ticker.textContent=x.ticker||'-';name.textContent=x.nama||x.ticker||'-';left.appendChild(ticker);left.appendChild(name);
+  var right=document.createElement('strong');right.textContent=rupiah(Number(x.harga));
+  b.appendChild(left);b.appendChild(right);
+  b.addEventListener('click',function(){closeFloatingSearch();show(x);});
+  root.appendChild(b);
+ });
+}
+$('floatingSearchToggle').addEventListener('click',function(){
+ var panel=$('floatingSearchPanel');panel.hidden=!panel.hidden;
+ if(!panel.hidden){$('floatingSearchInput').focus();searchFloatingIssuers($('floatingSearchInput').value);}
+});
+$('closeFloatingSearch').addEventListener('click',closeFloatingSearch);
+$('floatingSearchInput').addEventListener('input',function(){searchFloatingIssuers(this.value);});
+$('floatingBack').addEventListener('click',function(){
+ if($('overlay').style.display==='block'){$('overlay').style.display='none';return;}
+ if(!$('technicalScreen').classList.contains('open')){window.scrollTo({top:0,behavior:'smooth'});return;}
+ if(!$('technicalResults').hidden){$('technicalResults').hidden=true;$('technicalCategories').hidden=false;return;}
+ closeTechnical();
+});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!$('floatingSearchPanel').hidden)closeFloatingSearch();});
+
 
 $('close').addEventListener('click',()=>$('overlay').style.display='none');
 $('chartDaily').addEventListener('click',function(){chartMode='daily';if(current)paint(current);});
