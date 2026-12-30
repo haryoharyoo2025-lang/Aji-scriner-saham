@@ -552,49 +552,48 @@ def process_all():
                         except Exception as fallback_exc:
                             LOG.debug("Fallback intraday %s %s gagal: %s",
                                       code, fallback_interval, fallback_exc)
+                # Data intraday hanya ditampilkan jika tanggal kutipannya sama
+                # dengan sesi harian terakhir. Provider kadang mengembalikan cache lama;
+                # data lama tidak boleh ditampilkan seolah-olah merupakan harga terbaru.
                 intraday_candles = []
-                if not intraday.empty:
-                    intraday_ema = intraday["Close"].ewm(span=20, adjust=False).mean()
-                    for intraday_idx, intraday_bar in intraday.tail(240).iterrows():
-                        stamp = pd.Timestamp(intraday_idx)
-                        if stamp.tzinfo is not None:
-                            stamp = stamp.tz_convert("Asia/Jakarta")
-                        intraday_candles.append([
-                            round(safe_num(intraday_bar["Open"]), 2),
-                            round(safe_num(intraday_bar["High"]), 2),
-                            round(safe_num(intraday_bar["Low"]), 2),
-                            round(safe_num(intraday_bar["Close"]), 2),
-                            round(safe_num(intraday_ema.loc[intraday_idx]), 2),
-                            stamp.strftime("%d %b %H:%M")
-                        ])
-                t["intraday_candles"] = intraday_candles
                 quote_time = ""
                 if not intraday.empty:
-                    live_price = safe_num(intraday["Close"].iloc[-1])
                     quote_index = pd.Timestamp(intraday.index[-1])
                     if quote_index.tzinfo is not None:
-                        quote_day = quote_index.tz_convert("Asia/Jakarta").date()
+                        quote_index = quote_index.tz_convert("Asia/Jakarta")
                     else:
-                        quote_day = quote_index.date()
-                    daily_days = []
-                    for daily_index in frame.index:
-                        daily_ts = pd.Timestamp(daily_index)
-                        if daily_ts.tzinfo is not None:
-                            daily_day = daily_ts.tz_convert("Asia/Jakarta").date()
-                        else:
-                            daily_day = daily_ts.date()
-                        daily_days.append(daily_day)
-                    prior_daily = [i for i, day in enumerate(daily_days) if day < quote_day]
-                    previous_close = safe_num(frame["Close"].iloc[prior_daily[-1]]) if prior_daily else 0
-                    if live_price > 0:
-                        # Harga intraday disimpan terpisah sebagai referensi.
-                        # Jangan campur harga 1 menit dengan indikator harian.
-                        t["harga_intraday"] = round(live_price, 2)
-                        quote_index = intraday.index[-1]
-                        if getattr(quote_index, "tzinfo", None) is not None:
-                            quote_index = quote_index.tz_convert("Asia/Jakarta")
-                        quote_time = quote_index.strftime("%d %b %Y, %H:%M WIB")
-                        t["tanggal_quote_intraday"] = quote_index.strftime("%Y-%m-%d")
+                        quote_index = quote_index.tz_localize("Asia/Jakarta")
+                    daily_index = pd.Timestamp(frame.index[-1])
+                    if daily_index.tzinfo is not None:
+                        daily_day = daily_index.tz_convert("Asia/Jakarta").date()
+                    else:
+                        daily_day = daily_index.date()
+                    quote_day = quote_index.date()
+                    if quote_day == daily_day:
+                        intraday_ema = intraday["Close"].ewm(span=20, adjust=False).mean()
+                        for intraday_idx, intraday_bar in intraday.tail(240).iterrows():
+                            stamp = pd.Timestamp(intraday_idx)
+                            if stamp.tzinfo is not None:
+                                stamp = stamp.tz_convert("Asia/Jakarta")
+                            else:
+                                stamp = stamp.tz_localize("Asia/Jakarta")
+                            intraday_candles.append([
+                                round(safe_num(intraday_bar["Open"]), 2),
+                                round(safe_num(intraday_bar["High"]), 2),
+                                round(safe_num(intraday_bar["Low"]), 2),
+                                round(safe_num(intraday_bar["Close"]), 2),
+                                round(safe_num(intraday_ema.loc[intraday_idx]), 2),
+                                stamp.strftime("%d %b %H:%M")
+                            ])
+                        live_price = safe_num(intraday["Close"].iloc[-1])
+                        if live_price > 0:
+                            t["harga_intraday"] = round(live_price, 2)
+                            quote_time = quote_index.strftime("%d %b %Y, %H:%M WIB")
+                            t["tanggal_quote_intraday"] = quote_index.strftime("%Y-%m-%d")
+                    else:
+                        LOG.warning("Intraday %s diabaikan: tanggal %s berbeda dari sesi harian %s",
+                                    code, quote_day, daily_day)
+                t["intraday_candles"] = intraday_candles
                 t["waktu_harga"] = quote_time or "Intraday tidak tersedia"
                 t["jenis_harga"] = "Penutupan harian selesai (dasar screener teknikal)"
                 t["harga_screener"] = t["harga"]
