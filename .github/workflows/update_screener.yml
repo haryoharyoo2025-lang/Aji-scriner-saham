@@ -6,13 +6,15 @@ on:
     paths-ignore:
       - data_screener.json
   schedule:
-    # GitHub Actions uses UTC. Refresh every 15 minutes during BEI trading hours (WIB 09:00-16:45).
-    - cron: '*/15 2-9 * * 1-5'
-    # The 15-minute cadence includes the key checkpoints at 09:00, 12:00,
-    # 13:30, and 16:00 WIB without creating duplicate scheduled runs.
-    # Finalisasi harga penutupan setelah data harian tersedia (WIB 17:30 dan 18:00).
-    - cron: '30 10 * * 1-5'
-    - cron: '0 11 * * 1-5'
+    # GitHub Actions menggunakan UTC; waktu WIB = UTC + 7.
+    # 08:55 WIB = 01:55 UTC (persiapan sebelum pasar dibuka)
+    - cron: '55 1 * * 1-5'
+    # 09:30 WIB = 02:30 UTC (awal perdagangan berjalan)
+    - cron: '30 2 * * 1-5'
+    # 14:00 WIB = 07:00 UTC (sesi II)
+    - cron: '0 7 * * 1-5'
+    # 16:30 WIB = 09:30 UTC (pembaruan setelah penutupan)
+    - cron: '30 9 * * 1-5'
   workflow_dispatch:
 
 permissions:
@@ -26,7 +28,7 @@ jobs:
   run-screener:
     runs-on: ubuntu-latest
     env:
-      AJI_EOD_MODE: ${{ (github.event.schedule == '30 10 * * 1-5' || github.event.schedule == '0 11 * * 1-5') && '1' || '0' }}
+      AJI_EOD_MODE: ${{ (github.event.schedule == '30 9 * * 1-5') && '1' || '0' }}
     timeout-minutes: 45
     steps:
       - name: Checkout repository
