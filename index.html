@@ -61,6 +61,8 @@ input,select,button{font:inherit}input,select{width:100%;background:#0a1525;colo
 @media(max-width:420px){.technical-entry{padding:13px;gap:10px}.technical-entry-icon{width:46px;height:46px;flex-basis:46px;font-size:26px}.technical-entry-copy b{font-size:14px}.technical-entry-arrow{font-size:10px}.technical-content{padding:14px 12px 32px}.technical-category{padding:18px 16px}.technical-category b{font-size:15px}.technical-category p{font-size:12px}}
 
 
+/* Ensure hidden state wins over component display rules on mobile browsers */
+.technical-categories[hidden],.technical-results[hidden]{display:none!important}
 /* Visible screened issuer previews */
 .technical-category{cursor:default}
 .technical-preview{margin-top:16px;border-top:1px solid #303b42;padding-top:7px}
