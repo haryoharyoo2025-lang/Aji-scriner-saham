@@ -29,6 +29,13 @@ input,select,button{font:inherit}input,select{width:100%;background:#0a1525;colo
 @media(max-width:760px){.wrap{padding:12px}.brandlockup{gap:10px}.brandphoto{width:62px;height:82px;flex-basis:62px;border-radius:12px}.stats{grid-template-columns:repeat(2,1fr)}.stat:last-child{grid-column:span 2}.controls{grid-template-columns:1fr 1fr}.controls input{grid-column:span 2}.cards{grid-template-columns:1fr}.detailgrid{grid-template-columns:repeat(2,1fr)}.brand h1{font-size:18px}.stamp{max-width:120px}.metrics{grid-template-columns:repeat(4,1fr)}}
 
 /* Radar Ikan Paus: akumulasi/distribusi berbasis indikator volume-harga */
+.whale-shortcuts{display:grid;grid-template-columns:1fr;gap:12px;margin:14px 0}
+.whale-shortcut{width:100%;display:flex;align-items:center;gap:12px;text-align:left;padding:15px 13px;border-radius:15px;background:linear-gradient(145deg,#10263c,#0b1929);border:1px solid #31516c;color:#e2f1fb;cursor:pointer}
+.whale-shortcut.big{border-left:4px solid #34d399}.whale-shortcut.smart{border-left:4px solid #38bdf8}
+.shortcut-icon{display:grid;place-items:center;width:44px;height:44px;flex:0 0 44px;border-radius:50%;background:#0b3047;font-size:23px}
+.shortcut-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}.shortcut-copy b{font-size:16px;letter-spacing:.5px}.shortcut-copy small{font-size:11px;color:#9fb4cc;line-height:1.35}
+.shortcut-arrow{font-size:12px;color:#7dd3fc;white-space:nowrap}
+@media(min-width:700px){.whale-shortcuts{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .whale-panel{margin:16px 0;background:linear-gradient(145deg,#10263c,#0b1929);border:1px solid #29445e;border-radius:16px;padding:14px;overflow:hidden}
 .whale-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
 .whale-head h2{margin:0;font-size:18px;color:#d9f3ff}.whale-sub{font-size:12px;color:var(--muted);margin-top:4px;line-height:1.4}
@@ -106,6 +113,10 @@ input,select,button{font:inherit}input,select{width:100%;background:#0a1525;colo
 <button class="technical-entry" id="openTechnical" type="button">
  <span class="technical-entry-icon">▥</span><span class="technical-entry-copy"><b>TECHNICAL SCREENER</b><small>Penyaringan emiten berdasarkan tren, momentum, volume dan breakout</small><small id="technicalEntryUpdated">Data teknikal diperbarui otomatis</small></span><span class="technical-entry-arrow">Buka →</span>
 </button>
+<section class="whale-shortcuts" aria-label="Pemindai aliran dana">
+ <button class="whale-shortcut big" id="openBigMoney" type="button"><span class="shortcut-icon">🐋</span><span class="shortcut-copy"><b>BIG MONEY</b><small>Aktivitas volume besar · indikasi akumulasi</small><small id="bigMoneySummary">Memuat data...</small></span><span class="shortcut-arrow">Buka →</span></button>
+ <button class="whale-shortcut smart" id="openSmartMoney" type="button"><span class="shortcut-icon">🧠</span><span class="shortcut-copy"><b>SMART MONEY</b><small>Indikasi akumulasi berbasis volume-harga</small><small id="smartMoneySummary">Memuat data...</small></span><span class="shortcut-arrow">Buka →</span></button>
+</section>
 <section class="whale-panel" id="whaleRadar" role="button" tabindex="0" aria-label="Buka semua emiten Radar Ikan Paus">
  <div class="whale-head"><div><h2>🐋 RADAR IKAN PAUS</h2><div class="whale-sub">Pemindai indikasi Big Money &amp; Smart Money · estimasi berbasis volume-harga</div><div class="whale-sub" id="whaleUpdated">Memeriksa waktu pembaruan data...</div></div><span class="whale-count" id="whaleCount">Memuat sinyal</span></div>
  <button class="whale-open-all" id="whaleOpenAll" type="button">Buka semua emiten radar →</button>
@@ -184,6 +195,8 @@ function drawWhaleRadar(rows,lastUpdated,generatedAt){
  whaleRadarLists.smart=ranked(valid.filter(function(x){return /^AKUMULASI/.test(String(x.flow_signal||''))&&strength(x,'accumulation_strength')>=46;}),function(x){return strength(x,'accumulation_strength')*.55+Math.max(0,Math.min(100,(Number(x.cmf)||0)*100))*.25+Math.max(0,Math.min(100,Number(x.obv_change_20d)||0))*.20;});
  whaleRadarLists.exits=ranked(valid.filter(function(x){return /^DISTRIBUSI/.test(String(x.flow_signal||''))&&strength(x,'distribution_strength')>=46;}),function(x){return strength(x,'distribution_strength')*.55+Math.max(0,Math.min(100,-(Number(x.cmf)||0)*100))*.25+Math.max(0,Math.min(100,-(Number(x.obv_change_20d)||0)))*.20;});
  whaleLastUpdated=lastUpdated||'waktu pembaruan tidak tersedia';
+ $('bigMoneySummary').textContent=whaleRadarLists.big.length+' emiten lolos · '+whaleLastUpdated;
+ $('smartMoneySummary').textContent=whaleRadarLists.smart.length+' emiten lolos · '+whaleLastUpdated;
  $('whaleCount').textContent='10 TERATAS · '+fmt(valid.length,0)+' EMITEN';
  $('whaleUpdated').textContent='Data screener: '+whaleLastUpdated;
  function render(id,list,key,kind,limit){
@@ -220,6 +233,15 @@ function renderWhaleAll(){
  renderAll('whaleAllBig',whaleRadarLists.big,'accumulation_strength','Big Money');
  renderAll('whaleAllSmart',whaleRadarLists.smart,'accumulation_strength','Smart Money');
  renderAll('whaleAllExit',whaleRadarLists.exits,'distribution_strength','Distribusi');
+}
+function openWhaleCategory(category){
+ renderWhaleAll();
+ var title=$('whaleAllScreen').querySelector('.whale-all-topbar b');
+ var groups=$('whaleAllScreen').querySelectorAll('.whale-all-group');
+ var ids={big:0,smart:1,exit:2},names={big:'Big Money · Semua Emiten',smart:'Smart Money · Semua Emiten',exit:'Distribusi · Semua Emiten'};
+ groups.forEach(function(g,i){g.hidden=i!==ids[category];});
+ title.textContent=names[category]||'Radar Ikan Paus · Semua Emiten';
+ $('whaleAllScreen').classList.add('open');$('whaleAllScreen').setAttribute('aria-hidden','false');$('whaleAllScreen').scrollTop=0;
 }
 function openWhaleAll(){renderWhaleAll();$('whaleAllScreen').classList.add('open');$('whaleAllScreen').setAttribute('aria-hidden','false');$('whaleAllScreen').scrollTop=0;}
 function closeWhaleAll(){$('whaleAllScreen').classList.remove('open');$('whaleAllScreen').setAttribute('aria-hidden','true');}
@@ -406,6 +428,8 @@ $('minScore').addEventListener('input',function(){$('minScoreVal').textContent=t
 $('export').addEventListener('click',exportCsv);
 $('reset').addEventListener('click',function(){$('q').value='';$('signal').value='ALL';$('sector').value='ALL';$('risk').value='100';$('sort').value='score';$('minScore').value=0;$('minScoreVal').textContent='0';activeFilter='all';document.querySelectorAll('.filters button').forEach(x=>x.classList.toggle('active',x.dataset.filter==='all'));draw();});
 
+$('openBigMoney').addEventListener('click',function(){openWhaleCategory('big');});
+$('openSmartMoney').addEventListener('click',function(){openWhaleCategory('smart');});
 $('whaleOpenAll').addEventListener('click',function(e){e.stopPropagation();openWhaleAll();});
 $('whaleRadar').addEventListener('click',function(e){if(e.target.closest('.whale-row'))return;openWhaleAll();});
 $('whaleRadar').addEventListener('keydown',function(e){if((e.key==='Enter'||e.key===' ')&&e.target===$('whaleRadar')){e.preventDefault();openWhaleAll();}});
